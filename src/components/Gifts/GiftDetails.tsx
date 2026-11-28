@@ -8,11 +8,12 @@ import { ClaimControls } from './GiftsView'
 export function GiftClaimPanel({ item, list }: { item: Task; list: List }) {
   const app = useApp()
   const hidden = isRecipient(list, app.uid) || !canClaim(app.member.role)
-  const { claims } = useGiftClaims(hidden ? [] : [recipientKey(list)])
+  const { claims, error } = useGiftClaims(hidden || list.recipientIds ? [] : [recipientKey(list)], hidden || !list.recipientIds ? [] : [list.id])
   if (hidden) return null
   return (
     <div className="entry-section">
       <h4>Who’s getting it</h4>
+      {error && <p className="error small">{error}</p>}
       <ClaimControls item={item} list={list} claims={claims} full />
     </div>
   )

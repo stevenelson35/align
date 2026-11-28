@@ -180,6 +180,9 @@ service cloud.firestore {
         // shared with chosen people that don't include the recipient, so the rules keep it from them.
         && (!('recipientId' in d) || (d.kind == 'gifts' && d.recipientId is string))
         && (!('recipientName' in d) || (d.kind == 'gifts' && d.recipientName is string && d.recipientName.size() <= 100))
+        && (!('recipientIds' in d) || (d.kind == 'gifts' && !('recipientId' in d) && !('recipientName' in d)
+            && !('giftSecret' in d) && d.recipientIds is list && d.recipientIds.size() >= 2 && d.recipientIds.size() <= 20
+            && d.recipientIds.toSet().size() == d.recipientIds.size()))
         // Where chip-ins for group gifts can be sent (PayPal.me / Venmo names; Align never holds money).
         && (!('payTo' in d) || (d.kind == 'gifts' && d.payTo is map && d.payTo.keys().hasOnly(['paypal', 'venmo'])
             && (!('paypal' in d.payTo) || d.payTo.paypal.matches('^[A-Za-z0-9_.-]{1,40}$'))
@@ -201,12 +204,15 @@ service cloud.firestore {
       allow read: if canRead(resource.data);
       allow create: if canWrite(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid
+        && (!('recipientIds' in request.resource.data)
+            || getAfter(/databases/$(database)/documents/giftSharedGroups/$(listId)).data.recipientIds == request.resource.data.recipientIds)
         // View-only accounts make gift lists only.
         && (isMember() || request.resource.data.kind == 'gifts')
         && validList(request.resource.data);
       // Only the current owner may hand a list to someone else, or change who can edit it.
       allow update: if canWrite(resource.data)
         && (canWrite(request.resource.data) || resource.data.ownerId == request.auth.uid)
+        && request.resource.data.get('recipientIds', null) == resource.data.get('recipientIds', null)
         && (request.resource.data.ownerId == resource.data.ownerId || resource.data.ownerId == request.auth.uid)
         && ((request.resource.data.get('editAudience', null) == resource.data.get('editAudience', null)
              && request.resource.data.get('editors', null) == resource.data.get('editors', null))
@@ -331,12 +337,20 @@ service cloud.firestore {
         && (l.get('giftSecret', false) == true || !('editAudience' in l) || l.editAudience in ['family', 'everyone']);
     }
 
+    // Moving a shared wish would orphan its private claims (or expose legacy claims to another recipient).
+    function sharedGiftMoveOk() {
+      return resource.data.listId == request.resource.data.listId
+        || (!('recipientIds' in get(/databases/$(database)/documents/lists/$(resource.data.listId)).data)
+            && !('recipientIds' in get(/databases/$(database)/documents/lists/$(request.resource.data.listId)).data));
+    }
+
     match /tasks/{taskId} {
       allow read: if canRead(resource.data);
       // View-only accounts: their own gift ideas only (add, change, remove), nothing else.
       allow create: if isViewer() && request.resource.data.createdBy == request.auth.uid
         && viewerGiftList(request.resource.data.listId) && validTask(request.resource.data);
       allow update: if isViewer() && resource.data.createdBy == request.auth.uid
+        && sharedGiftMoveOk()
         && request.resource.data.createdBy == request.auth.uid
         && viewerGiftList(resource.data.listId) && viewerGiftList(request.resource.data.listId)
         && validTask(request.resource.data);
@@ -346,6 +360,7 @@ service cloud.firestore {
         && validTask(request.resource.data);
       // The list's owner may also update tasks while changing the list's who-can-edit (the same batch).
       allow update: if canWrite(resource.data)
+        && sharedGiftMoveOk()
         && (canWrite(request.resource.data) || request.resource.data.ownerId == request.auth.uid)
         && request.resource.data.createdBy == resource.data.createdBy
         && validTask(request.resource.data);
@@ -533,7 +548,11 @@ service cloud.firestore {
         && claimId == d.itemId + '_' + request.auth.uid
         && d.recipientId != request.auth.uid
         && get(/databases/$(database)/documents/lists/$(d.listId)).data.kind == 'gifts'
+        && !('recipientIds' in get(/databases/$(database)/documents/lists/$(d.listId)).data)
         && d.recipientId == giftRecipientOf(d.listId)
+        // A short-lived migration lock prevents new claims while two ideas are consolidated.
+        && (!exists(/databases/$(database)/documents/tasks/$(d.itemId))
+            || get(/databases/$(database)/documents/tasks/$(d.itemId)).data.get('giftMigration', false) == false)
         && d.title is string && d.title.size() <= 500
         && d.qty is int && d.qty >= 1 && d.qty <= 99
         && d.bought is bool
@@ -545,7 +564,8 @@ service cloud.firestore {
     match /giftClaims/{claimId} {
       allow read: if (isMember() || isViewer()) && resource.data.recipientId != request.auth.uid;
       allow create: if (isMember() || isViewer()) && validClaim(claimId, request.resource.data)
-        && get(/databases/$(database)/documents/tasks/$(request.resource.data.itemId)).data.listId == request.resource.data.listId;
+        && get(/databases/$(database)/documents/tasks/$(request.resource.data.itemId)).data.listId == request.resource.data.listId
+        && !get(/databases/$(database)/documents/tasks/$(request.resource.data.itemId)).data.get('deleted', false);
       allow update: if (isMember() || isViewer()) && resource.data.claimedBy == request.auth.uid && validClaim(claimId, request.resource.data)
         && request.resource.data.itemId == resource.data.itemId && request.resource.data.listId == resource.data.listId;
       allow delete: if (isMember() || isViewer()) && resource.data.claimedBy == request.auth.uid;
@@ -558,6 +578,45 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['status', 'note'])
         && (!('status' in request.resource.data) || request.resource.data.status in ['to-buy', 'bought', 'wrapped', 'sent', 'delivered'])
         && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 2000));
+    }
+
+    // The recipient set outlives the list, so deleting or recreating a list cannot reveal old claims.
+    match /giftSharedGroups/{listId} {
+      allow read: if isMember() || isViewer();
+      allow create: if (isMember() || isViewer())
+        && request.resource.data.keys().hasOnly(['recipientIds'])
+        && request.resource.data.recipientIds.toSet().hasOnly(get(/databases/$(database)/documents/household/main).data.members.keys().toSet())
+        && getAfter(/databases/$(database)/documents/lists/$(listId)).data.recipientIds == request.resource.data.recipientIds
+        && getAfter(/databases/$(database)/documents/lists/$(listId)).data.ownerId == request.auth.uid
+        && validList(getAfter(/databases/$(database)/documents/lists/$(listId)).data);
+      allow update, delete: if false;
+
+      match /claims/{claimId} {
+        function sharedRecipients() {
+          return get(/databases/$(database)/documents/giftSharedGroups/$(listId)).data.recipientIds;
+        }
+        function sharedClaimOk(d) {
+          let list = get(/databases/$(database)/documents/lists/$(listId)).data;
+          return d.keys().hasOnly(['listId', 'itemId', 'recipientId', 'claimedBy', 'title', 'qty', 'bought', 'note', 'amount', 'updatedAt'])
+            && list.recipientIds == sharedRecipients()
+            && canRead(list)
+            && !(request.auth.uid in sharedRecipients())
+            && d.listId == listId && d.recipientId == 'group:' + listId
+            && d.claimedBy == request.auth.uid && claimId == d.itemId + '_' + request.auth.uid
+            && get(/databases/$(database)/documents/tasks/$(d.itemId)).data.listId == listId
+            && d.title is string && d.title.size() <= 500
+            && d.qty is int && d.qty >= 1 && d.qty <= 99 && d.bought is bool
+            && (!('note' in d) || (d.note is string && d.note.size() <= 500))
+            && (!('amount' in d) || (d.amount is number && d.amount > 0 && d.amount <= 100000));
+        }
+        allow read: if (isMember() || isViewer()) && !(request.auth.uid in sharedRecipients())
+          && canRead(get(/databases/$(database)/documents/lists/$(listId)).data);
+        allow create: if (isMember() || isViewer()) && sharedClaimOk(request.resource.data);
+        allow update: if (isMember() || isViewer()) && resource.data.claimedBy == request.auth.uid
+          && sharedClaimOk(request.resource.data) && request.resource.data.itemId == resource.data.itemId;
+        allow delete: if (isMember() || isViewer()) && resource.data.claimedBy == request.auth.uid
+          && !(request.auth.uid in sharedRecipients());
+      }
     }
 
     // Places on the family map (geofences): a name, center and radius. Members see and manage them; the helper

@@ -303,13 +303,21 @@ export type ListInput = Omit<List, 'id'>
 export async function createList(list: ListInput) {
   const ref = doc(collection(db, 'lists'))
   const { sharedWith, ...rest } = list
-  await setDoc(ref, {
+  const data = {
     ...rest,
     ...(list.visibility === 'shared' ? { sharedWith: sharedWith ?? [list.ownerId] } : {}),
     viewerVisible: list.visibility === 'family' ? list.viewerVisible : false,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
-  })
+  }
+  if (list.recipientIds) {
+    const batch = writeBatch(db)
+    batch.set(ref, data)
+    batch.set(doc(db, 'giftSharedGroups', ref.id), { recipientIds: list.recipientIds })
+    await batch.commit()
+  } else {
+    await setDoc(ref, data)
+  }
   return ref.id
 }
 

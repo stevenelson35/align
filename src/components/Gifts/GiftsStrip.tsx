@@ -21,7 +21,10 @@ export function GiftsStrip() {
   const setOpen = useTodayExpansion(open, saveOpen)
   const giftLists = lists.filter((l) => l.kind === 'gifts' && !l.giftSecret).sort((a, b) => a.name.localeCompare(b.name))
   const others = giftLists.filter((l) => !isRecipient(l, app.uid))
-  const { claims, error: claimsError } = useGiftClaims(canClaim(app.member.role) ? others.map(recipientKey) : [])
+  const { claims, error: claimsError } = useGiftClaims(
+    canClaim(app.member.role) ? others.filter((l) => !l.recipientIds).map(recipientKey) : [],
+    canClaim(app.member.role) ? others.filter((l) => !!l.recipientIds).map((l) => l.id) : [],
+  )
   const { plans, error: plansError } = useGiftPlans(app.uid, canClaim(app.member.role))
   if (!giftLists.length && !app.canPlay) return null
   const needsBuying = (c: GiftClaim) => (plans[c.itemId]?.status ?? (c.bought ? 'bought' : 'to-buy')) === 'to-buy'
@@ -63,7 +66,7 @@ export function GiftsStrip() {
                   key={l.id}
                   icon="gift"
                   name={l.name}
-                  status={mine ? `your list · ${items.length} idea${items.length === 1 ? '' : 's'}` : `for ${recipientLabel(l, app.household)} · ${openCount} of ${items.length} open`}
+                  status={mine ? `${l.recipientIds ? 'shared list' : 'your list'} · ${items.length} idea${items.length === 1 ? '' : 's'}` : `for ${recipientLabel(l, app.household)} · ${openCount} of ${items.length} open`}
                   onOpen={() => app.navigate({ view: 'list', listId: l.id, timeline: false })}
                 />
               )

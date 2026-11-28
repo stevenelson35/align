@@ -688,6 +688,18 @@ firestore.rules, firestore.indexes.json
 
 ## 13. Status & Handoff
 
+### Shared wish lists: web deployment and printer migration pending
+- A gift list may be for several household members. Each recipient's individual wish list shows the shared entries
+  themselves; claims made from either list are the same claims. Shared lists may also use the existing chip-in option.
+- `giftSharedGroups/{listId}` permanently records the recipient IDs, and its `claims` subcollection is unreadable by
+  every recipient, even if the list is deleted or recreated. List and group are created in one batch; recipients
+  cannot be changed. Moving entries into or out of a shared list is disabled to avoid orphaning claims.
+- Deploy rules first, then the user deploys the web app. The two existing printer ideas have **not** been migrated.
+  Migration must preserve Steve's entry and protect both recipients from all old claims: back up the source records,
+  lock both ideas against new or changed claims (`giftMigration`), move any eligible old claims and private plans to
+  the shared entry without exposing them, and tombstone Camilla's duplicate. Abort on conflicts, use preconditions,
+  and test the complete migration against the emulators before changing live data.
+
 ### Daily games and private gift plans
 - A finished Wordle, including giving up, counts in the daily games; the saved daily board also covers earlier
   give-ups. Giving up today's Wordle earns the same once-daily play time as using all guesses.

@@ -17,9 +17,9 @@ export function MoveEntry({ item, list, onDone }: { item: Task; list: List; onDo
   const [error, setError] = useState<string | null>(null)
   const choices = lists.filter((candidate) => (
     candidate.id === item.listId ||
-    (isItemList(list) ? candidate.kind === list.kind && (
+    (!list.recipientIds && !candidate.recipientIds && (isItemList(list) ? candidate.kind === list.kind && (
       app.canEdit(candidate) || list.kind === 'gifts' && canAddIdeas(candidate, app.member.role, false)
-    ) : app.canEdit(candidate) && !isItemList(candidate))
+    ) : app.canEdit(candidate) && !isItemList(candidate)))
   ))
   const target = lists.find((candidate) => candidate.id === listId)
   const noun = list.kind === 'notes' ? 'note' : list.kind === 'links' ? 'link' : list.kind === 'gifts' ? 'gift idea' : isItemList(list) ? 'item' : 'task'

@@ -212,6 +212,7 @@ function ActionButton({ action, entry, menu }: { action: EntryAction; entry: Tas
   const list = lists.find((candidate) => candidate.id === entry.listId)
   const editable = app.canEdit(entry) || !!list && ownGiftIdea(entry, list, app.member.role, app.uid)
   if ((action === 'edit' || action === 'move') && !editable) return null
+  if (action === 'move' && list?.recipientIds) return null
   if (action === 'pin' && !app.isMember) return null
   const pinned = today.has(tile('entry', entry.id))
   const spec: Record<typeof action, { icon: IconName; text: string; run: () => void }> = {

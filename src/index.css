@@ -4121,6 +4121,11 @@ button.today-sheet-title {
 .gift-shopping-panel {
   margin-bottom: 0.75rem;
 }
+.shared-wishes {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
 .gift-shopping {
   list-style: none;
   padding: 0;

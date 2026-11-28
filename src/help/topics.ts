@@ -457,7 +457,7 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: 'gifts',
     title: 'Gift lists',
-    tip: 'Ideas for one person. Everyone sees the ideas; everyone except that person also sees secret ideas and quietly marks what they’re getting.',
+    tip: 'Ideas for one person or shared wishes for several people. Recipients see the ideas, but not who’s getting them.',
     body: [
       'Your own wish list: “Make my wish list” (on Home’s Gifts, or the Gifts page) makes it in one tap, seen by everyone, and opens it ready for your first idea. For someone else, + on Gifts (or “+ New list” → Gift list) and choose who it’s for: a family member or anyone by name.',
       '• Several of one thing (×2): “I’ll get one” takes one; − / + takes more or fewer. Everyone sees “1 of 2 still needed” (and who’s getting how many) until it says “All 2 taken”.',
@@ -466,6 +466,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       '• Add an idea with how many, color, size, about how much it costs, and details. Whoever keeps the list can tap Arrange by priority and drag the ideas into order (#1 = most wanted); everyone sees the numbers.',
       '• Sort by priority, price (low to high or high to low) or newest. Givers can also show All, Not claimed (nobody, or not all of it, yet) or Claimed; with All, ✓ marks a claimed idea and ◐ one that’s partly claimed. Secret ideas are in their own section below.',
       '• Group gift (tick it with a price): people chip in an amount instead of claiming it, and everyone but the person it’s for sees the running total (“$80 of $200 · $120 to go”).',
+      '• Shared wishes are for two or more people: create a Gift list and choose Several people. Each person’s wish list shows its shared wishes, with the same idea and claim everywhere. None of the recipients can see claims. Everyone must be able to see the shared list for it to appear on their wish list. The people are fixed when the list is created; make a separate shared list for a different group. You can also allow people to chip in on an idea. Add ideas directly to the shared list: moving ideas into or out of it is unavailable so claims stay safe.',
       '• Tap it → Edit to change any of that, or to add links (where to buy), pictures, and Related notes: link a note you already keep (sizes, brands) instead of retyping it.',
       '• I’ll get it quietly claims an idea (or what’s left of a quantity: get 1 of 2 in the idea’s panel). Tap Mark bought when you have it. Your claim note (“got the blue one”, where, wrapped) shows to the other givers, never to the person it’s for.',
       '• The person a list is for never sees claims or secret ideas: the database refuses to show them. Ideas they wrote themselves, and comments, they can see, so keep surprises in secret ideas and claim notes.',

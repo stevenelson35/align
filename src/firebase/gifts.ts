@@ -8,31 +8,39 @@ import { db } from './config'
 import { createList } from './db'
 
 /** Live claims on gifts for these recipients (recipient keys; yours must not be among them). */
-export function useGiftClaims(recipients: string[]): { claims: GiftClaim[]; error: string | null } {
+export function useGiftClaims(recipients: string[], sharedLists: string[] = []): { claims: GiftClaim[]; error: string | null } {
   const [byKey, setByKey] = useState<Record<string, GiftClaim[]>>({})
   const [error, setError] = useState<string | null>(null)
   const key = [...new Set(recipients)].sort().join('|')
+  const groupKey = [...new Set(sharedLists)].sort().join('|')
   useEffect(() => {
-    if (!key) return
-    const unsubs = key.split('|').map((r) =>
+    const unsubs = (key ? key.split('|') : []).map((r) =>
       onSnapshot(
         query(collection(db, 'giftClaims'), where('recipientId', '==', r)),
         (snap) => setByKey((prev) => ({ ...prev, [r]: snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<GiftClaim, 'id'>) })) })),
         (err) => setError(err.message),
       ),
     )
+    for (const id of groupKey ? groupKey.split('|') : []) {
+      unsubs.push(onSnapshot(collection(db, 'giftSharedGroups', id, 'claims'),
+        (snap) => setByKey((prev) => ({ ...prev, [`group:${id}`]: snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<GiftClaim, 'id'>) })) })),
+        (err) => setError(err.message)))
+    }
     return () => unsubs.forEach((u) => u())
-  }, [key])
-  const wanted = new Set(key.split('|'))
+  }, [key, groupKey])
+  const wanted = new Set([...(key ? key.split('|') : []), ...(groupKey ? groupKey.split('|').map((id) => `group:${id}`) : [])])
   return { claims: Object.entries(byKey).flatMap(([r, list]) => (wanted.has(r) ? list : [])), error }
 }
 
 /** Claim some of a gift (or change how many / the note / bought). One claim per person per item. */
 export function saveClaim(list: List, item: { id: string; title: string }, uid: string, patch: { qty: number; bought: boolean; note?: string; amount?: number }) {
-  return setDoc(doc(db, 'giftClaims', `${item.id}_${uid}`), {
+  const ref = list.recipientIds
+    ? doc(db, 'giftSharedGroups', list.id, 'claims', `${item.id}_${uid}`)
+    : doc(db, 'giftClaims', `${item.id}_${uid}`)
+  return setDoc(ref, {
     listId: list.id,
     itemId: item.id,
-    recipientId: recipientKey(list),
+    recipientId: list.recipientIds ? `group:${list.id}` : recipientKey(list),
     claimedBy: uid,
     title: item.title.slice(0, 500),
     qty: Math.min(99, Math.max(1, Math.round(patch.qty))),
@@ -43,9 +51,11 @@ export function saveClaim(list: List, item: { id: string; title: string }, uid: 
   })
 }
 
-export async function removeClaim(itemId: string, uid: string) {
+export async function removeClaim(itemId: string, uid: string, list?: List) {
   const batch = writeBatch(db)
-  batch.delete(doc(db, 'giftClaims', `${itemId}_${uid}`))
+  batch.delete(list?.recipientIds
+    ? doc(db, 'giftSharedGroups', list.id, 'claims', `${itemId}_${uid}`)
+    : doc(db, 'giftClaims', `${itemId}_${uid}`))
   batch.delete(doc(db, 'giftPlans', uid, 'items', itemId))
   await batch.commit()
 }

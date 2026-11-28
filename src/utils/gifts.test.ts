@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GiftClaim, Household, List, Task } from '../types'
-import { claimState, cleanGift, giftStatus, giftSummary, priceText, reRank, showGifts, sortGifts, isRecipient, recipientKey, recipientLabel, secretListFor, secretSharedWith, qtyLine, cleanPayName, payLinks } from './gifts'
+import { claimState, cleanGift, giftStatus, giftSummary, priceText, reRank, showGifts, sortGifts, isRecipient, recipientKey, recipientLabel, secretListFor, secretSharedWith, sharedWishLists, qtyLine, cleanPayName, payLinks } from './gifts'
 
 const household = {
   members: {
@@ -30,6 +30,18 @@ describe('gift helpers', () => {
     const lists = [{ id: 'a', kind: 'gifts' }, { id: 's', kind: 'gifts', giftSecret: true, secretOf: 'a' }, { id: 't', kind: 'gifts', giftSecret: true, secretOf: 'b' }] as List[]
     expect(secretListFor(lists[0], lists)?.id).toBe('s')
     expect(secretListFor({ id: 'c' } as List, lists)).toBeUndefined()
+  })
+  it('links each recipient’s list to the same shared list and hides its claims from both', () => {
+    const steve = { id: 'a', kind: 'gifts', recipientId: 'steve' } as List
+    const daughter = { id: 'b', kind: 'gifts', recipientId: 'daughter' } as List
+    const shared = { id: 'group', kind: 'gifts', recipientIds: ['steve', 'daughter'] } as List
+    expect(sharedWishLists(steve, [steve, daughter, shared])).toEqual([shared])
+    expect(sharedWishLists(daughter, [steve, daughter, shared])).toEqual([shared])
+    expect(sharedWishLists(shared, [shared])).toEqual([])
+    expect(isRecipient(shared, 'steve')).toBe(true)
+    expect(isRecipient(shared, 'daughter')).toBe(true)
+    expect(isRecipient(shared, 'wife')).toBe(false)
+    expect(recipientLabel(shared, household)).toBe('Steve & Daughter')
   })
   it('adds up claims against the quantity wanted', () => {
     const item = { id: 'g1', gift: { qty: 3 } } as Task

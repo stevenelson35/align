@@ -102,7 +102,7 @@ export function ItemDetails({ item, list }: { item: Task; list: List }) {
         noteIds={item.noteIds}
         notesOpen={isGift && !hasGiftDetails(item)}
         afterDetails={isGift ? <MakeItANote item={item} list={list} /> : isNote ? <AddToGiftList note={item} noteList={home} /> : undefined}
-        commentsNote={isGift && list.recipientId && !list.giftSecret && !isRecipient(list, app.uid) ? `${forName} can read these comments: keep surprises in your claim note above.` : undefined}
+        commentsNote={isGift && (list.recipientId || list.recipientIds) && !list.giftSecret && !isRecipient(list, app.uid) ? `${forName} can read these comments: keep surprises in your claim note above.` : undefined}
       />
     </EntryPanel>
   )
@@ -199,7 +199,7 @@ function ItemEditForm({ item, list, onDone }: { item: Task; list: List; onDone: 
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   // Only to lists of the same kind (a note doesn't become a shopping item) that you can edit.
-  const moveChoices = lists.filter((l) => l.kind === list.kind && (l.id === item.listId || app.canEdit(l)))
+  const moveChoices = lists.filter((l) => l.kind === list.kind && (l.id === item.listId || (!list.recipientIds && !l.recipientIds && app.canEdit(l))))
 
   async function save(e: FormEvent) {
     e.preventDefault()

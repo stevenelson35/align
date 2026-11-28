@@ -6,7 +6,8 @@ import type { GiftClaim, Household, List, Task } from '../types'
 export const recipientKey = (list: Pick<List, 'recipientId' | 'recipientName'>) => list.recipientId ?? `name:${list.recipientName ?? ''}`
 
 /** The recipient's name for people: the member's display name, the typed name, or "someone". */
-export function recipientLabel(list: Pick<List, 'recipientId' | 'recipientName'>, household: Household): string {
+export function recipientLabel(list: Pick<List, 'recipientId' | 'recipientName' | 'recipientIds'>, household: Household): string {
+  if (list.recipientIds?.length) return list.recipientIds.map((id) => household.members[id]?.displayName ?? 'someone').join(' & ')
   return (list.recipientId ? household.members[list.recipientId]?.displayName : list.recipientName) || 'someone'
 }
 
@@ -24,7 +25,14 @@ export const canAddIdeas = (list: Pick<List, 'editAudience'>, role: string, canE
 export const ownGiftIdea = (item: Pick<Task, 'createdBy'>, list: Pick<List, 'kind'>, role: string, uid: string) => list.kind === 'gifts' && role === 'viewer' && item.createdBy === uid
 
 /** Whether you're the person a gift list is for (then claims and secret ideas are hidden from you). */
-export const isRecipient = (list: Pick<List, 'recipientId'>, uid: string) => !!list.recipientId && list.recipientId === uid
+export const isRecipient = (list: Pick<List, 'recipientId' | 'recipientIds'>, uid: string) =>
+  list.recipientId === uid || !!list.recipientIds?.includes(uid)
+
+/** Shared lists linked from a person's wish list, using the original entries rather than copies. */
+export const sharedWishLists = (list: List, lists: List[]) =>
+  list.recipientId && !list.giftSecret
+    ? lists.filter((other) => other.kind === 'gifts' && other.recipientIds?.includes(list.recipientId!))
+    : []
 
 /**
  * Everyone a secret companion (or a list hidden from its recipient) is shared with: every household account, view-only

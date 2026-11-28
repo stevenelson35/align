@@ -79,6 +79,8 @@ export interface List {
   /** Gift lists: who the gifts are for, a household member (recipientId) or anyone else by name (recipientName). */
   recipientId?: string
   recipientName?: string
+  /** Shared wish list: the household members who receive every gift on it. */
+  recipientIds?: string[]
   /** Gift lists: where people who chip in toward a group gift can send money (PayPal.me and Venmo names). */
   payTo?: { paypal?: string; venmo?: string }
   /**

@@ -59,7 +59,7 @@ export function KindView({ section }: { section: string }) {
                   name={l.name}
                   status={
                     <>
-                      {l.kind === 'gifts' && (l.recipientId || l.recipientName) ? `for ${recipientLabel(l, app.household)} · ` : ''}
+                      {l.kind === 'gifts' && (l.recipientId || l.recipientName || l.recipientIds) ? `for ${recipientLabel(l, app.household)} · ` : ''}
                       {listSize(l, tasks, listItems)} · <Icon name={AUDIENCE_ICON[audienceOf(l)]} /> {audienceLabel(audienceOf(l))}
                     </>
                   }

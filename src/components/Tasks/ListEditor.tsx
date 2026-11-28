@@ -27,6 +27,8 @@ export function ListEditor({ list, kind, onClose, onCreated }: { list: List | nu
   const [busy, setBusy] = useState(false)
   // Gift lists: PayPal.me and Venmo names for chipping in toward group gifts.
   const [pay, setPay] = useState({ paypal: list?.payTo?.paypal ?? '', venmo: list?.payTo?.venmo ?? '' })
+  const [sharedWish, setSharedWish] = useState(!!list?.recipientIds)
+  const [recipients, setRecipients] = useState<string[]>(list?.recipientIds ?? [])
   const set = (patch: Partial<ListInput>) => setForm((f) => ({ ...f, ...patch }))
   const members = people(app.household, true)
   const owner = form.ownerId || app.uid
@@ -57,6 +59,7 @@ export function ListEditor({ list, kind, onClose, onCreated }: { list: List | nu
       pickKind: form.kind === 'picks' ? (form.pickKind ?? 'movies') : undefined,
       recipientId: form.kind === 'gifts' ? form.recipientId : undefined,
       recipientName: form.kind === 'gifts' && !form.recipientId ? form.recipientName?.trim() : undefined,
+      recipientIds: form.kind === 'gifts' && sharedWish ? recipients : undefined,
       payTo: form.kind === 'gifts' && payTo ? payTo : undefined,
       sharedWith: undefined,
       audience: undefined,
@@ -66,7 +69,9 @@ export function ListEditor({ list, kind, onClose, onCreated }: { list: List | nu
       editors: !isOwner ? list?.editors : edit === 'parents' || edit === 'shared' ? privacyFields(edit, ownerId, editChosen, parents).sharedWith : undefined,
     }
     const problem =
-      form.kind === 'gifts' && !form.recipientId && !form.recipientName?.trim()
+      form.kind === 'gifts' && sharedWish && recipients.length < 2
+        ? 'Choose at least two people for the shared wish list.'
+        : form.kind === 'gifts' && !sharedWish && !form.recipientId && !form.recipientName?.trim()
         ? 'Choose who the gifts are for.'
         : form.kind === 'gifts' && ((pay.paypal.trim() && !paypal) || (pay.venmo.trim() && !venmo))
           ? 'The PayPal or Venmo name doesn’t look right: just the name (like sam-w), letters, numbers, - _ . only.'
@@ -131,7 +136,7 @@ export function ListEditor({ list, kind, onClose, onCreated }: { list: List | nu
                 set({ kind: next })
                 if (!list && next === 'cards') setAudience('everyone')
               }}
-              disabled={!app.isMember}
+              disabled={!app.isMember || !!list?.recipientIds}
             >
               <option value="list">Task list</option>
               <option value="project">Project (dependencies, timeline)</option>
@@ -147,15 +152,21 @@ export function ListEditor({ list, kind, onClose, onCreated }: { list: List | nu
           {form.kind === 'gifts' &&
             (list ? (
               <p className="small">
-                For <strong>{list.recipientId ? (app.household.members[list.recipientId]?.displayName ?? 'someone') : list.recipientName}</strong>
+                For <strong>{list.recipientIds ? list.recipientIds.map((id) => app.household.members[id]?.displayName ?? 'someone').join(' & ') : list.recipientId ? (app.household.members[list.recipientId]?.displayName ?? 'someone') : list.recipientName}</strong>
               </p>
             ) : (
               <label>
                 For
                 <select
-                  value={form.recipientId ?? (form.recipientName !== undefined ? '__name' : '')}
+                  value={sharedWish ? '__group' : form.recipientId ?? (form.recipientName !== undefined ? '__name' : '')}
                   onChange={(e) => {
                     const id = e.target.value
+                    setSharedWish(id === '__group')
+                    if (id === '__group') {
+                      set({ recipientId: undefined, recipientName: undefined })
+                      setAudience('everyone')
+                      return
+                    }
                     if (id === '__name') return set({ recipientId: undefined, recipientName: '' })
                     set({ recipientId: id || undefined, recipientName: undefined })
                     // A list made for someone else starts hidden from them: shared with everyone else.
@@ -176,9 +187,22 @@ export function ListEditor({ list, kind, onClose, onCreated }: { list: List | nu
                     </option>
                   ))}
                   <option value="__name">Someone else…</option>
+                  <option value="__group">Several people (shared wish list)…</option>
                 </select>
               </label>
             ))}
+          {form.kind === 'gifts' && sharedWish && !list && (
+            <fieldset>
+              <legend>Who shares these wishes?</legend>
+              <p className="muted small">Each person sees the ideas, but none can see the claims. The people can’t be changed after creation.</p>
+              {people(app.household).map(([id, member]) => (
+                <label key={id} className="inline small">
+                  <input type="checkbox" checked={recipients.includes(id)} onChange={(e) => setRecipients((current) => e.target.checked ? [...current, id] : current.filter((value) => value !== id))} />
+                  {member.displayName}
+                </label>
+              ))}
+            </fieldset>
+          )}
           {form.kind === 'gifts' && form.recipientId && form.recipientId !== app.uid && (
             <p className="muted small gift-hidden-note">
               {audience === 'shared' && !chosen.has(form.recipientId)

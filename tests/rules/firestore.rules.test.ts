@@ -1107,9 +1107,56 @@ describe('gift lists, secret ideas and claims', () => {
     await assertSucceeds(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { bought: true })))
     await assertSucceeds(deleteDoc(doc(db('steve'), 'giftClaims/g1_steve')))
   })
+  it('pauses claim writes during consolidation and refuses new claims on removed ideas', async () => {
+    await assertSucceeds(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve')))
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore() as unknown as Firestore, 'tasks/g1'), { giftMigration: true })
+    })
+    await assertFails(setDoc(doc(db('wife'), 'giftClaims/g1_wife'), claim('wife')))
+    await assertFails(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { bought: true })))
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore() as unknown as Firestore, 'tasks/g1'), { giftMigration: false, deleted: true })
+    })
+    await assertFails(setDoc(doc(db('wife'), 'giftClaims/g1_wife'), claim('wife')))
+    await assertSucceeds(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { bought: true })))
+  })
   it('allows claims on a secret idea, still hidden from the recipient', async () => {
     await assertSucceeds(setDoc(doc(db('wife'), 'giftClaims/s1_wife'), { ...claim('wife'), listId: 'secret1', itemId: 's1', title: 'Necklace' }))
     await assertFails(getDoc(doc(db('daughter'), 'giftClaims/s1_wife')))
+  })
+  it('protects shared wishes from every recipient, even if a list is deleted or recreated', async () => {
+    const shared = { ...giftList, name: 'Shared wishes', ownerId: 'steve', recipientId: undefined, recipientIds: ['steve', 'daughter'], viewerVisible: true }
+    const { recipientId: _recipientId, ...group } = shared
+    const steve = db('steve')
+    const groupRef = doc(steve, 'giftSharedGroups/shared')
+    const listRef = doc(steve, 'lists/shared')
+    await assertFails(setDoc(listRef, group))
+    const create = writeBatch(steve)
+    create.set(listRef, group)
+    create.set(groupRef, { recipientIds: group.recipientIds })
+    await assertSucceeds(create.commit())
+    await assertFails(updateDoc(listRef, { recipientIds: ['daughter', 'wife'] }))
+    await assertFails(updateDoc(groupRef, { recipientIds: ['daughter', 'wife'] }))
+    await assertFails(deleteDoc(groupRef))
+    await assertSucceeds(setDoc(doc(db('steve'), 'tasks/shared-gift'), item('shared', group)))
+    await assertFails(updateDoc(doc(db('steve'), 'tasks/shared-gift'), { listId: 'gifts1', ownerId: 'daughter', viewerVisible: false }))
+    const groupClaim = { listId: 'shared', itemId: 'shared-gift', recipientId: 'group:shared', claimedBy: 'wife', title: 'Gift', qty: 1, bought: false, note: 'surprise' }
+    const claimPath = 'giftSharedGroups/shared/claims/shared-gift_wife'
+    await assertSucceeds(setDoc(doc(db('wife'), claimPath), groupClaim))
+    await assertSucceeds(getDocs(collection(db('wife'), 'giftSharedGroups/shared/claims')))
+    await assertFails(getDoc(doc(db('steve'), claimPath)))
+    await assertFails(getDocs(collection(db('daughter'), 'giftSharedGroups/shared/claims')))
+    await assertFails(getDoc(doc(db(), claimPath)))
+    await assertFails(setDoc(doc(db('daughter'), 'giftSharedGroups/shared/claims/shared-gift_daughter'), { ...groupClaim, claimedBy: 'daughter' }))
+    await assertFails(updateDoc(doc(db('daughter'), claimPath), { note: 'changed' }))
+    await assertFails(setDoc(doc(db('daughter'), 'giftClaims/shared-gift_daughter'), { ...groupClaim, claimedBy: 'daughter', recipientId: 'name:' }))
+    await assertSucceeds(setDoc(doc(db('grandma'), 'giftSharedGroups/shared/claims/shared-gift_grandma'), { ...groupClaim, claimedBy: 'grandma' }))
+    await assertSucceeds(deleteDoc(listRef))
+    const other = { ...group, recipientIds: ['daughter', 'wife'] }
+    await assertFails(setDoc(listRef, other))
+    await assertSucceeds(setDoc(listRef, group))
+    await assertFails(getDoc(doc(db('steve'), claimPath)))
+    await assertSucceeds(getDoc(doc(db('wife'), claimPath)))
   })
 })
 

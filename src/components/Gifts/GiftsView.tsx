@@ -4,7 +4,7 @@ import { addTaskNow } from '../../firebase/db'
 import { ADD_IDEA_KEY, ensureSecretList, removeClaim, saveClaim, setGiftRanks, useGiftClaims } from '../../firebase/gifts'
 import { useApp, useData } from '../../hooks/useApp'
 import type { GiftClaim, List, Task } from '../../types'
-import { canAddIdeas, canClaim, claimState, payLinks, qtyLine, cleanGift, giftStatus, giftSummary, GIFT_SHOWS, GIFT_SORTS, isRecipient, priceText, recipientKey, recipientLabel, reRank, secretListFor, showGifts, sortGifts, type GiftShow, type GiftSort } from '../../utils/gifts'
+import { canAddIdeas, canClaim, claimState, payLinks, qtyLine, cleanGift, giftStatus, giftSummary, GIFT_SHOWS, GIFT_SORTS, isRecipient, priceText, recipientKey, recipientLabel, reRank, secretListFor, sharedWishLists, showGifts, sortGifts, type GiftShow, type GiftSort } from '../../utils/gifts'
 import { targetName } from '../../utils/tasks'
 import { ListHeader } from '../Tasks/ListHeader'
 import { Icon } from '../UI/Icon'
@@ -26,11 +26,16 @@ export function GiftsView({ list }: { list: List }) {
   const mine = isRecipient(list, app.uid)
   const name = recipientLabel(list, app.household)
   const secret = mine ? undefined : secretListFor(list, lists)
-  const { claims, error: claimError } = useGiftClaims(mine || !canClaim(app.member.role) ? [] : [recipientKey(list)])
+  const sharedLists = sharedWishLists(list, lists)
+  const visibleClaimLists = [list, ...sharedLists].filter((l) => !isRecipient(l, app.uid) && canClaim(app.member.role))
+  const { claims, error: claimError } = useGiftClaims(
+    visibleClaimLists.filter((l) => !l.recipientIds).map(recipientKey),
+    visibleClaimLists.filter((l) => !!l.recipientIds).map((l) => l.id),
+  )
   const ideas = listItems.filter((t) => t.listId === list.id)
   const secretIdeas = secret ? listItems.filter((t) => t.listId === secret.id) : []
   const items = [...ideas, ...secretIdeas]
-  const outside = !list.recipientId
+  const outside = !list.recipientId && !list.recipientIds
   // Sort and show (this device): priority / price either way / newest; everything, what's still to get, what's taken.
   const [sort, setSort] = useStoredChoice<GiftSort>('align-gift-sort', GIFT_SORTS, 'priority')
   const [show, setShow] = useStoredChoice<GiftShow>('align-gift-show', GIFT_SHOWS, 'all')
@@ -49,7 +54,9 @@ export function GiftsView({ list }: { list: List }) {
       </ListHeader>
       <p className="gift-banner small">
         <Icon name="gift" />{' '}
-        {mine
+        {list.recipientIds
+          ? `Shared wishes for ${name}. Recipients can see the ideas, but not who’s getting them.`
+          : mine
           ? 'Your list: the family sees it and quietly marks what they’re getting. You won’t see who, or their secret ideas.'
           : outside
             ? `For ${name}, who isn’t in Align: everyone here sees what’s been claimed.`
@@ -57,7 +64,7 @@ export function GiftsView({ list }: { list: List }) {
               ? `For ${name}, and hidden from ${name}: the whole list is a surprise.`
             : `For ${name}. ${name} sees the ideas on this list, but not who’s getting what, or the secret ideas.`}
       </p>
-      {canClaim(app.member.role) && !arranging && <AddGift list={list} secretAllowed={!mine && !outside && !hidden} name={name} />}
+      {canClaim(app.member.role) && !arranging && <AddGift list={list} secretAllowed={!list.recipientIds && !mine && !outside && !hidden} name={name} />}
       {claimError && <p className="error small">{claimError}</p>}
       {items.length > 1 && !arranging && (
         <div className="gift-tools">
@@ -107,12 +114,28 @@ export function GiftsView({ list }: { list: List }) {
               </ul>
             </>
           )}
+          {sharedLists.map((shared) => {
+            const sharedItems = listItems.filter((item) => item.listId === shared.id)
+            const hiddenClaims = isRecipient(shared, app.uid) || !canClaim(app.member.role)
+            const shown = hiddenClaims ? sortGifts(sharedItems, sort) : view(sharedItems)
+            return (
+              <section key={shared.id} className="shared-wishes">
+                <h3>Shared wishes · {recipientLabel(shared, app.household)}</h3>
+                <button type="button" className="link small" onClick={() => app.navigate({ view: 'list', listId: shared.id, timeline: false })}>
+                  Open {shared.name}
+                </button>
+                <ul className="entry-list gift-list">
+                  {shown.map((item) => <GiftRow key={item.id} item={item} list={shared} secret={false} claims={hiddenClaims ? null : claims} size={size} mark={!hiddenClaims && show === 'all'} />)}
+                </ul>
+              </section>
+            )
+          })}
           {items.length > 0 && seesClaims && show !== 'all' && !view(items).length && (
             <p className="muted small">{show === 'open' ? 'Everything here is claimed.' : 'Nothing is claimed yet.'}</p>
           )}
         </>
       )}
-      {!items.length && <p className="muted small">No ideas yet. {mine ? 'Add what you’d like: sizes, colors, links, about what it costs.' : 'Add one above.'}</p>}
+      {!items.length && !sharedLists.length && <p className="muted small">No ideas yet. {mine ? 'Add what you’d like: sizes, colors, links, about what it costs.' : 'Add one above.'}</p>}
     </section>
   )
 }
@@ -219,7 +242,7 @@ export function ClaimControls({ item, list, claims, full = false }: { item: Task
               <button type="button" className={`small ${own.bought ? '' : 'secondary'}`} onClick={() => save({ bought: !own.bought })} aria-pressed={own.bought} title={own.bought ? 'Sent (tap to undo)' : 'Mark that you’ve sent it'}>
                 <Icon name="check" /> {own.bought ? 'Sent' : 'Mark sent'}
               </button>
-              <button type="button" className="link small" onClick={() => removeClaim(item.id, app.uid).catch(fail)}>
+              <button type="button" className="link small" onClick={() => removeClaim(item.id, app.uid, list).catch(fail)}>
                 Take back
               </button>
             </>
@@ -243,7 +266,7 @@ export function ClaimControls({ item, list, claims, full = false }: { item: Task
             <button type="button" className={`small ${own.bought ? '' : 'secondary'}`} onClick={() => save({ bought: !own.bought })} aria-pressed={own.bought} title={own.bought ? 'Bought (tap to undo)' : 'Mark bought'}>
               <Icon name="check" /> {own.bought ? 'Bought' : 'Mark bought'}
             </button>
-            <button type="button" className="link small" onClick={() => removeClaim(item.id, app.uid).catch(fail)}>
+            <button type="button" className="link small" onClick={() => removeClaim(item.id, app.uid, list).catch(fail)}>
               Unclaim
             </button>
           </>
