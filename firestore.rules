@@ -575,6 +575,8 @@ service cloud.firestore {
     match /giftPlans/{uid}/items/{itemId} {
       allow read, delete: if (isMember() || isViewer()) && request.auth.uid == uid;
       allow create, update: if (isMember() || isViewer()) && request.auth.uid == uid
+        && (!exists(/databases/$(database)/documents/tasks/$(itemId))
+            || get(/databases/$(database)/documents/tasks/$(itemId)).data.get('giftMigration', false) == false)
         && request.resource.data.keys().hasOnly(['status', 'note'])
         && (!('status' in request.resource.data) || request.resource.data.status in ['to-buy', 'bought', 'wrapped', 'sent', 'delivered'])
         && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 2000));

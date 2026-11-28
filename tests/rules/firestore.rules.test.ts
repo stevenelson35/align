@@ -1109,16 +1109,19 @@ describe('gift lists, secret ideas and claims', () => {
   })
   it('pauses claim writes during consolidation and refuses new claims on removed ideas', async () => {
     await assertSucceeds(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve')))
+    await assertSucceeds(setDoc(doc(db('steve'), 'giftPlans/steve/items/g1'), { note: 'before' }))
     await env.withSecurityRulesDisabled(async (ctx) => {
       await updateDoc(doc(ctx.firestore() as unknown as Firestore, 'tasks/g1'), { giftMigration: true })
     })
     await assertFails(setDoc(doc(db('wife'), 'giftClaims/g1_wife'), claim('wife')))
     await assertFails(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { bought: true })))
+    await assertFails(setDoc(doc(db('steve'), 'giftPlans/steve/items/g1'), { note: 'during' }))
     await env.withSecurityRulesDisabled(async (ctx) => {
       await updateDoc(doc(ctx.firestore() as unknown as Firestore, 'tasks/g1'), { giftMigration: false, deleted: true })
     })
     await assertFails(setDoc(doc(db('wife'), 'giftClaims/g1_wife'), claim('wife')))
     await assertSucceeds(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { bought: true })))
+    await assertSucceeds(setDoc(doc(db('steve'), 'giftPlans/steve/items/g1'), { note: 'after' }))
   })
   it('allows claims on a secret idea, still hidden from the recipient', async () => {
     await assertSucceeds(setDoc(doc(db('wife'), 'giftClaims/s1_wife'), { ...claim('wife'), listId: 'secret1', itemId: 's1', title: 'Necklace' }))
