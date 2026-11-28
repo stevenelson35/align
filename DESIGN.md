@@ -688,17 +688,21 @@ firestore.rules, firestore.indexes.json
 
 ## 13. Status & Handoff
 
-### Shared wish lists: web deployment and printer migration pending
+### Today header on narrow screens
+- The day header keeps its navigation, help, games and calendar controls together on narrow screens; the date can
+  wrap within the heading. The web app still needs deployment for this change.
+- List-privacy badges use a tinted background and theme text so custom light list colors remain readable; this also
+  needs the web deployment.
+
+### Shared wish lists and printer migration
 - A gift list may be for several household members. Each recipient's individual wish list shows the shared entries
   themselves; claims made from either list are the same claims. Shared lists may also use the existing chip-in option.
 - `giftSharedGroups/{listId}` permanently records the recipient IDs, and its `claims` subcollection is unreadable by
   every recipient, even if the list is deleted or recreated. List and group are created in one batch; recipients
   cannot be changed. Moving entries into or out of a shared list is disabled to avoid orphaning claims.
-- Deploy rules first, then the user deploys the web app. The two existing printer ideas have **not** been migrated.
-  Migration must preserve Steve's entry and protect both recipients from all old claims: back up the source records,
-  lock both ideas against new or changed claims (`giftMigration`), move any eligible old claims and private plans to
-  the shared entry without exposing them, and tombstone Camilla's duplicate. Abort on conflicts, use preconditions,
-  and test the complete migration against the emulators before changing live data.
+- Rules and web are deployed. The printer ideas were migrated after emulator testing: Steve's original entry is on
+  the shared list for Steve and Camilla, Camilla's duplicate is tombstoned, and eligible claims and private plans were
+  preserved without exposing them to either recipient.
 
 ### Daily games and private gift plans
 - A finished Wordle, including giving up, counts in the daily games; the saved daily board also covers earlier

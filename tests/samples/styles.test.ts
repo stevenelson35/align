@@ -9,7 +9,7 @@ const css = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8'
 /** One rule (or more) each feature can't look right without. Add a line when adding a feature's styles. */
 const REQUIRED = [
   // Today: tiles, groups, spacing, arranging, the footer, Add to Today
-  '.today-tiles', '.tile-group-body', '.entry-row.flat', '.entry-aside-button', '.today-footer', '.today-sheet',
+  '.day-header', '.today-tiles', '.tile-group-body', '.entry-row.flat', '.entry-aside-button', '.today-footer', '.today-sheet',
   '.arrange-list', '.drag-handle', '.arrange-more', '.tile-gap-setting', '.add-to-today', '.add-choice', '.add-to-place',
   // Inbox, notifications, Send
   '.inbox-row', '.inbox-line', '.inbox-dot', '.inbox-seen', '.inbox-badge', '.inbox-banner', '.notify-nudge', '.notify-setting',
@@ -17,7 +17,7 @@ const REQUIRED = [
   // Library
   '.library-pages', '.library-section', '.library-rows', '.library-pin',
   // Rows and sections everywhere
-  '.entry-row', '.entry-line', '.entry-detail', '.section-header', '.section-icon', '.day-section',
+  '.entry-row', '.entry-line', '.entry-detail', '.section-header', '.section-icon', '.day-section', '.badge.color-family',
   // Gift lists
   '.gift-tools', '.gift-rank', '.gift-state', '.gift-pool', '.gift-arrange', '.gift-shopping-panel', '.gift-plan-note', '.shared-wishes',
   // Periodic table

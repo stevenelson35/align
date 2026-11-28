@@ -508,9 +508,9 @@ input.narrow {
 .badge.color-family,
 .badge.color-shared,
 .badge.color-project {
-  background: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, var(--surface));
   border-color: var(--accent);
-  color: white;
+  color: var(--text);
 }
 
 .task-title {
@@ -1152,6 +1152,36 @@ label.inline input[type='radio'] {
   font-weight: normal;
   /* The same space as between the heading and its ⓘ. */
   margin-left: 0.5rem;
+}
+@media (min-width: 280px) and (max-width: 480px) {
+  .day-header {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 0.125rem;
+  }
+  .day-header h2 {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 1.1rem;
+    line-height: 2rem;
+    overflow-wrap: anywhere;
+  }
+  .day-header > .header-icon,
+  .day-header > .help-tip,
+  .day-header > .calendar-refresh {
+    flex-shrink: 0;
+  }
+  .day-header .help-tip-button {
+    min-height: 2rem;
+  }
+  .day-header > .grow {
+    display: none;
+  }
+  .day-date {
+    display: inline-block;
+    max-width: 100%;
+    margin-left: 0.25rem;
+  }
 }
 .day-section {
   margin-bottom: 1rem;
