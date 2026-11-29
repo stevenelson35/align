@@ -688,11 +688,17 @@ firestore.rules, firestore.indexes.json
 
 ## 13. Status & Handoff
 
+### Daily games on shared devices
+- Timed daily puzzles keep their device-side starts, hints and completion flags per account. Old unowned device flags
+  are ignored; saved scores and play records still identify completed games. Lights Out daily completion uses its
+  daily score or a per-account local completion, not the play-time reward shared with practice and challenges.
+- Web deployment is needed for this fix.
+
 ### Today header on narrow screens
 - The day header keeps its navigation, help, games and calendar controls together on narrow screens; the date can
-  wrap within the heading. The web app still needs deployment for this change.
+  wrap within the heading.
 - List-privacy badges use a tinted background and theme text so custom light list colors remain readable; this also
-  needs the web deployment.
+  remains readable in both themes.
 
 ### Shared wish lists and printer migration
 - A gift list may be for several household members. Each recipient's individual wish list shows the shared entries

@@ -36,9 +36,12 @@ export const earnsDaily = (id: string) => DAILY_EARNERS.find((d) => d.id === id)
 
 /** What's already been earned today (the saved list is only for its day). */
 export const doneToday = (daily: { day?: string; done?: string[] } | undefined, day: string) => (daily?.day === day ? (daily.done ?? []) : [])
-/** A completed Wordle board also counts, including games ended before the play-time record was updated. */
-export function dailyGamesDone(daily: { day?: string; done?: string[] } | undefined, day: string, board?: { uid: string; date: string; complete: boolean }, uid?: string): Set<string> {
-  const done = new Set(doneToday(daily, day))
+/** Daily completions from play records, the Wordle board, a Lights Out score, and this device's own flags. */
+export function dailyGamesDone(daily: { day?: string; done?: string[] } | undefined, day: string, board?: { uid: string; date: string; complete: boolean }, uid?: string, lightsCompleted = false, localDone: string[] = []): Set<string> {
+  // Lights Out's play-time reward also covers practice and challenges, not just the daily puzzle.
+  const done = new Set(doneToday(daily, day).filter((id) => id !== 'lights-out'))
+  for (const id of localDone) done.add(id)
+  if (lightsCompleted) done.add('lights-out')
   if (board?.uid === uid && board?.date === day && board.complete) done.add('wordle')
   return done
 }

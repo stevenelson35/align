@@ -3,6 +3,7 @@ import { today } from '../../engine/dates'
 import { recordGameScore, useGameScores } from '../../firebase/games'
 import { earnDaily } from '../../firebase/play'
 import { compareGameResults, dailyAfter, gameById, type GameId } from '../../games/catalog'
+import { dailyFinishedHere, markDailyFinished, readDailyStart, saveDailyStart } from '../../games/dailyStorage'
 import {
   balanceConflicts,
   balanceHint,
@@ -55,17 +56,6 @@ const RULES: Record<LogicGameId, string> = {
   blocks: 'Cut the grid into rectangles. Each rectangle holds exactly one number, and the number is how many squares it covers. Tap two corners to make one; tap a rectangle to remove it.',
 }
 
-/** Remembered on this device for today's puzzle: when you started it and the hints you've taken (so leaving and coming back keeps the clock). */
-const startKey = (id: string, seed: string) => `align-daily-start:${id}:${seed}`
-const readStart = (id: string, seed: string): { at: number; hints: number } | null => {
-  try {
-    const v = JSON.parse(localStorage.getItem(startKey(id, seed)) ?? 'null') as { at: number; hints: number } | null
-    return v && typeof v.at === 'number' ? v : null
-  } catch {
-    return null
-  }
-}
-
 /** What a board does when you ask for a hint: one correct step (false: nothing left to show). */
 export interface HintHandle {
   hint: () => boolean
@@ -110,9 +100,9 @@ export function LogicGame({ id, daily = false, onBack }: { id: LogicGameId; dail
 
   function start() {
     // Today's puzzle keeps the time from your first Start (and its hints), wherever you left it.
-    const saved = practice === null ? readStart(id, scoreSeed) : null
+    const saved = practice === null ? readDailyStart(app.uid, id, scoreSeed) : null
     startedAt.current = saved?.at ?? Date.now()
-    if (practice === null && !saved) localStorage.setItem(startKey(id, scoreSeed), JSON.stringify({ at: startedAt.current, hints: 0 }))
+    if (practice === null && !saved) saveDailyStart(app.uid, id, scoreSeed, { at: startedAt.current, hints: 0 })
     setHints(saved?.hints ?? 0)
     setElapsed(Date.now() - startedAt.current)
     setSolvedMs(null)
@@ -134,7 +124,7 @@ export function LogicGame({ id, daily = false, onBack }: { id: LogicGameId; dail
       if (practice !== null) celebrate({ done: 1, total: 1, message: 'Solved!' })
       return
     }
-    localStorage.setItem(`${startKey(id, scoreSeed)}:done`, '1')
+    markDailyFinished(app.uid, id, scoreSeed)
     void earnDaily(app.uid, id, day).catch(() => undefined)
     const result = { ms, ...(hints ? { hints } : {}) }
     recordGameScore(app.uid, id as GameId, scoreSeed, result)
@@ -149,7 +139,7 @@ export function LogicGame({ id, daily = false, onBack }: { id: LogicGameId; dail
     if (solvedMs !== null || !boardRef.current?.hint()) return
     const next = hints + 1
     setHints(next)
-    if (practice === null) localStorage.setItem(startKey(id, scoreSeed), JSON.stringify({ at: startedAt.current, hints: next }))
+    if (practice === null) saveDailyStart(app.uid, id, scoreSeed, { at: startedAt.current, hints: next })
   }
 
   /** Clear the board; today's clock keeps running (it's one go). */
@@ -194,7 +184,7 @@ export function LogicGame({ id, daily = false, onBack }: { id: LogicGameId; dail
   })()
   const resultText = (r: { ms?: number; hints?: number }) => `${clock(r.ms ?? 0)}${r.hints ? ` · ${r.hints} hint${r.hints === 1 ? '' : 's'}` : ''}`
   // Done today: your saved time, or (before that loads) this device's note and the day's play-time record.
-  const doneHere = !!localStorage.getItem(`${startKey(id, scoreSeed)}:done`)
+  const doneHere = dailyFinishedHere(app.uid, id, scoreSeed)
   const solvedToday = practice === null && (!!mine || doneHere || (id !== 'combine' && dailyDone.has(id)))
 
   return (
@@ -254,7 +244,7 @@ export function LogicGame({ id, daily = false, onBack }: { id: LogicGameId; dail
         ) : !started ? (
           <div className="logic-start">
             <GameExample id={id} className="game-example-start" />
-            <p className="small muted">{readStart(id, scoreSeed) ? 'You started this one earlier: the clock carries on from then.' : 'The board shows and the clock starts when you tap Start. One go a day: Start over clears the board, not the clock.'}</p>
+            <p className="small muted">{readDailyStart(app.uid, id, scoreSeed) ? 'You started this one earlier: the clock carries on from then.' : 'The board shows and the clock starts when you tap Start. One go a day: Start over clears the board, not the clock.'}</p>
             <button type="button" onClick={start}>
               <Icon name="play" /> Start
             </button>

@@ -73,16 +73,17 @@ export function useDailyBoards(date: string) {
 }
 
 export function useGameScores(gameId: GameId, seed: string, enabled = true) {
-  const [scores, setScores] = useState<GameScore[]>([])
-  const [error, setError] = useState<string | null>(null)
+  const [result, setResult] = useState<{ gameId: GameId; seed: string; scores: GameScore[]; error: string | null } | null>(null)
   useEffect(() => {
     if (!enabled) return
     const q = query(collection(db, 'gameScores'), where('gameId', '==', gameId), where('seed', '==', seed))
     return onSnapshot(
       q,
       (snap) => {
-        setScores(
-          snap.docs
+        setResult({
+          gameId,
+          seed,
+          scores: snap.docs
             .map((d) => {
               const data = d.data()
               const best = data.best as GameResult | undefined
@@ -96,13 +97,15 @@ export function useGameScores(gameId: GameId, seed: string, enabled = true) {
             })
             .sort((a, b) => compareGameResults(gameId, a.best, b.best))
             .slice(0, 20),
-        )
-        setError(null)
+          error: null,
+        })
       },
-      (err) => setError(err.message),
+      (err) => setResult({ gameId, seed, scores: [], error: err.message }),
     )
   }, [gameId, seed, enabled])
-  return { scores, error }
+  return enabled && result?.gameId === gameId && result.seed === seed
+    ? { scores: result.scores, error: result.error }
+    : { scores: [], error: null }
 }
 
 export function useGameChallenges(uid: string, enabled = true) {

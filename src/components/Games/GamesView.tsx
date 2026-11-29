@@ -20,6 +20,7 @@ import { FamilyResults } from './FamilyResults'
 import { GameExample } from './GameExample'
 import { useDailyDone } from '../../hooks/useDailyDone'
 import { isLogicGame } from '../../games/logic'
+import { dailyFinishedHere, markDailyFinished, readDailyStart, saveDailyStart } from '../../games/dailyStorage'
 
 const seconds = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`
 export function GamesView({ challengeId, gameId, day, daily = false }: { challengeId?: string; gameId?: string; day?: string; /** Playing through today's daily games: the bar, and no challenges. */ daily?: boolean }) {
@@ -51,18 +52,12 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
   const [lightsStarted, setLightsStarted] = useState(false)
   // Today's puzzle is one go (no challenge): its first Start is remembered on this device, with the hints taken.
   const lightsToday = !challengeId && seed === today()
-  const lightsKey = `align-daily-start:lights-out:${seed}`
   const [lightsHints, setLightsHints] = useState(0)
   const [pressed, setPressed] = useState<number[]>([])
   function startLights() {
-    let saved: { at: number; hints: number } | null = null
-    try {
-      saved = lightsToday ? (JSON.parse(localStorage.getItem(lightsKey) ?? 'null') as { at: number; hints: number } | null) : null
-    } catch {
-      saved = null
-    }
+    const saved = lightsToday ? readDailyStart(app.uid, 'lights-out', seed) : null
     startedAt.current = saved?.at ?? Date.now()
-    if (lightsToday && !saved) localStorage.setItem(lightsKey, JSON.stringify({ at: startedAt.current, hints: 0 }))
+    if (lightsToday && !saved) saveDailyStart(app.uid, 'lights-out', seed, { at: startedAt.current, hints: 0 })
     setLightsHints(saved?.hints ?? 0)
     setLightsStarted(true)
   }
@@ -152,7 +147,7 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
         celebrate({ done: 1, total: 1, message: 'Solved!' })
         return
       }
-      if (lightsToday) localStorage.setItem(`${lightsKey}:done`, '1')
+      if (lightsToday) markDailyFinished(app.uid, 'lights-out', seed)
       const result = { moves: resultMoves, ms: resultMs, ...(lightsHints ? { hints: lightsHints } : {}) }
       const personalBest = await recordGameScore(app.uid, 'lights-out', seed, result)
       if (currentChallenge) await completeGameChallenge(currentChallenge.id, result)
@@ -166,7 +161,7 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
     } finally {
       setSaving(false)
     }
-  }, [app.uid, seed, saving, saved, scores, lightsToday, lightsHints, lightsKey])
+  }, [app.uid, seed, saving, saved, scores, lightsToday, lightsHints])
 
   const press = useCallback((index: number) => {
     if (solved || !validChallenge) return
@@ -212,7 +207,7 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
     if (h === null || solved) return
     const next = lightsHints + 1
     setLightsHints(next)
-    if (lightsToday) localStorage.setItem(lightsKey, JSON.stringify({ at: startedAt.current, hints: next }))
+    if (lightsToday) saveDailyStart(app.uid, 'lights-out', seed, { at: startedAt.current, hints: next })
     press(h)
   }
 
@@ -338,7 +333,7 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
       </header>
       <article className="game-card card">
         <p className="small muted logic-rules">Switch off every light. Each tap flips that square and the ones above, below and beside it. Fewest moves wins, then fastest.</p>
-        {!lightsStarted && lightsToday && (myLights || dailyDone.has('lights-out') || localStorage.getItem(`${lightsKey}:done`)) ? (
+        {!lightsStarted && lightsToday && (myLights || dailyDone.has('lights-out') || dailyFinishedHere(app.uid, 'lights-out', seed)) ? (
           <div className="logic-start">
             <p className="small">You’ve done today’s{myLights ? `: ${formatGameResult('lights-out', myLights.best)}` : ''}. A new one comes tomorrow.</p>
             {lightsAfter}

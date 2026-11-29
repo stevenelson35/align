@@ -24,4 +24,10 @@ describe('play time', () => {
     expect([...dailyGamesDone(record, '2026-11-17', board, 'b')]).toEqual(['trail'])
     expect([...dailyGamesDone(record, '2026-11-18', board, 'a')]).toEqual([])
   })
+  it('counts Lights Out only from a daily score or this account’s completed puzzle, not a play-time reward', () => {
+    const record = { day: '2026-11-17', done: ['lights-out', 'trail'] }
+    expect([...dailyGamesDone(record, '2026-11-17')]).toEqual(['trail'])
+    expect([...dailyGamesDone(record, '2026-11-17', undefined, 'a', true)]).toEqual(['trail', 'lights-out'])
+    expect([...dailyGamesDone(record, '2026-11-17', undefined, 'a', false, ['lights-out'])]).toEqual(['trail', 'lights-out'])
+  })
 })
