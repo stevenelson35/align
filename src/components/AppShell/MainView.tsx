@@ -26,6 +26,8 @@ import { InboxPanel } from '../Inbox/InboxPanel'
 const ElementsView = lazy(() => import('../Elements/ElementsView').then((m) => ({ default: m.ElementsView })))
 import { TheDaily } from '../Daily/TheDaily'
 import { LanguagesView } from '../Languages/LanguagesView'
+import { LearningView } from '../Learning/LearningView'
+import { CalendarGridView } from '../Calendar/CalendarGridView'
 import { GamesView } from '../Games/GamesView'
 import { KindView } from './KindView'
 import { ChallengesView } from '../Challenges/Challenges'
@@ -91,6 +93,10 @@ export function MainView() {
       return <BlogPostView />
     case 'photos':
       return route.browser ? <PhotoBrowser /> : <PhotosView />
+    case 'calendar':
+      return <CalendarGridView />
+    case 'learn':
+      return <LearningView />
     case 'wall':
       return null // drawn by AppShell on its own
     case 'map':

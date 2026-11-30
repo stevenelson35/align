@@ -40,6 +40,7 @@ export type HelpTopicId =
   | 'investing'
   | 'blog'
   | 'calendar'
+  | 'learn'
   | 'chat'
   | 'settings'
   | 'about'
@@ -95,7 +96,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       '• To Do filters by All / Mine / Family / Shared, like the Tasks page and Goals (remembered on this device); picking one opens the list. Folded, it shows “Show 28”.',
       '• Weather (Today only) is a line like the others: the weather now, later, the high / low and chance of rain; Show adds the place, when it was checked, and a link to the full forecast (it says which site it opens). Settings → Weather picks the place (automatic: where you are while you share your location on the family map, otherwise Orlando) and the forecast site. Data from Open-Meteo (©), refreshed every 30 minutes.',
       '• Getting around: a list opened from Home has ‹ Gifts (or ‹ Notes, ‹ Links…) at the top left, which shows all your lists of that kind on one page, to open another (Show all on Home’s Lists, Projects and Links goes there too; the Lists page has task lists, checklists, notes, links and pick lists, each under its own heading); ↩ Home at the top right always comes back here. The Library (☰) has everything, with its find box and ↩ Home kept at the top as you scroll.',
-      '• The footer at the bottom of Home has More…, Arrange and +. More… starts with Find anything: every page as a tap before you type, then pages, lists and entries as you type, and the Library for everything else (“See everything” takes what you typed there). Below it: tiles with nothing new right now, and the tiles you use less (below the More… line). Tap it again, its title, ✕, or anywhere outside it to close it. The 📅 and ↻ beside the date open Google Calendar and refresh it.',
+      '• The footer at the bottom of Home has More…, Arrange and +. More… starts with Find anything: every page as a tap before you type, then pages, lists and entries as you type, and the Library for everything else (“See everything” takes what you typed there). Below it: tiles with nothing new right now, and the tiles you use less (below the More… line). Tap it again, its title, ✕, or anywhere outside it to close it. The 🗓️ beside the date opens the calendar grid; the 📅 and ↻ open Google Calendar and refresh it.',
       '• A pinned list shows what’s left on it (up to 8, then Show all), with + to add and Open for the whole list. A pinned person keeps call / text / email; a link opens in one tap. A pinned family member who shares their location also shows where they are, shortened to fit (“at Ho…”): tap that for the full location line, tap their name for the whole card, or 🗺 to open the map on them.',
       '• Gifts, Lists, Links, Projects, Flashcards and Contacts each have + in the heading: a new list, project, set or gift list, or a new link or person (pick which list it goes in).',
       '• Family Map, Contacts, Lists, Links, Projects, Flashcards and Voting all open the same way: an inset panel with what you pinned (☆) first, then a search box (with filters: contact lists and tags; Mine / Family / Shared for lists), then Show all to scroll through everything right here. Pins are yours and follow you across devices. Lists, Projects and Flashcards show as rows or cards. “All contacts” opens the contacts page (import, export, editing).',
@@ -455,6 +456,15 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: 'learn',
+    title: 'Learning paths',
+    tip: 'Step-by-step guides for a 10-year-old (with a grown-up helping): Roblox Studio, 3D printing, piano and violin. Tick each step as you finish it.',
+    body: [
+      'Learn (in the menu) lists the paths. Open one to see its steps in order, each with what to do and how you know you have it. Tick a step when you are done; the bar shows how far along you are.',
+      'Your ticks are saved to your account. Family members can see everyone’s progress on each path; other people only see their own.',
+    ],
+  },
+  {
     id: 'games',
     title: 'Family games',
     tip: 'Short family puzzles with leaderboards. Invite someone to solve the same puzzle, then compare moves, guesses or time.',
@@ -462,10 +472,12 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Daily games (marked Daily, ✓ once you’ve finished today’s): Wordle, the five logic puzzles below, and Lights Out. ▶ Play Daily on Home’s Games (or Play them on the Games page) starts at the first you haven’t done; on each, the bar at the top steps ‹ › through the set (it goes round: after the last comes the first), with a chip for each. 🧩 beside the date on Home does the same (its number is how many are left). The timed ones wait for Start, so you can look ahead and skip one without the clock running. Each daily puzzle is one go: the clock runs from your first Start (Clear board or Start over clears the board, not the clock or hint count, and coming back later carries on). Hint shows one correct step; Today’s Results rank fewest hints first, then the score. Finished: Next daily, or Practice puzzle (a new board, not on the results). Each shows Today’s Results the same way: who has played, then who hasn’t (folded, with Remind). Challenges are on each game’s own page (Games → the game), not in the daily run.',
       'Daily completion and the clock on a shared device belong to the signed-in person. Switching accounts lets each person play their own daily puzzles. Practice and different challenge puzzles do not finish today’s daily puzzle.',
       'Five daily logic puzzles, the same for everyone each day, timed (today’s family times show below each): Trail (one path from 1 through every number in order, filling every square), Balance (two colors: three of each per row and column, never three side by side, = and × between squares), Star Fields (one star per row, column and colored area, none touching) Blocks (cut the grid into rectangles, each holding one number that is its size) and Sum Up (swipe a square onto a neighbor with the same number to make their sum, until one square is left; 3 × 3, 4 × 4 or 5 × 5, each with its own times). Solving each earns 30 seconds of Glider time once a day.',
+      'Pipes: place pipe tiles so water from the 💧 start reaches the 🏁 goal. Play alone (water starts flowing when you press Start; pick Relaxed, Normal or Fast) or take turns with up to 3 family members: each player has their own 💧 and 🏁, a hand of tiles, and each turn you place a tile, take one of your own back, exchange one with the bag, swap with another player, or pass. When everyone passes or the board fills, whoever’s water reaches their goal the most wins.',
       'Wordle’s page: today’s puzzle, Challenge someone, then today’s results (who has played; “N haven’t played yet” opens to remind them). Both folds are remembered on this device.',
       'Glider: tap (or Space) to keep the paper plane up between the cloud towers. It runs on play time you earn by learning: Wordle of the day (1 minute), solving Lights Out, the Tower of Hanoi or a Picture Slider (30 seconds each), and each item of The Daily you open (15 seconds; once a day each), a finished flashcard round of 5 or more cards (a minute, plus 5 seconds for each card after 5; a Challenge round 1½ minutes), and each element you open for the first time in the periodic table (10 seconds). You can hold up to 15 minutes; the clock runs only while you fly. Earn play time (below the game) lists each of these with a link straight to it, ✓ once done today. Family best shows everyone’s top score.',
       'Finishing Wordle of the day tells the family by itself: everyone gets an Inbox message (and a notification, if they turned them on) with your score and time, the colored squares (no letters) and today’s ranking so far; Play there opens today’s Wordle. Once a day each. (Settings → Notifications turns Inbox notifications off.)',
       'On Today, Games shows your pinned games, a search and all games, then Invitations (games someone sent you: Play or Decline), then Live Wordle Updates: live challenges you’re in or started, where everyone plays the same word at once and you can watch each player’s progress and who finished.',
+      'Hangman is played in turns with family: New game, type a secret word or phrase (letters only) and tick the players; they take turns picking a letter, and whoever fills in the last one wins and can pick the next word (or stop). Six wrong letters and the hangman is done. The one who picked the word just watches, and can end the game.',
       'Games has Lights Out, Tower of Hanoi, Picture Slider and Wordle. Choose a favorite photo and a 3 × 3, 4 × 4 or 5 × 5 slider board; invitations replay the same picture and board size.',
       'Wordle gives the family the same daily five-letter word, or lets you choose a 2–12 letter word and invite members to guess it. Five-letter games accept the Wordle guess list and require hard mode; other word lengths accept any letters-only guess. Leaderboards rank fewest guesses, then fastest time, and identify hard-mode scores.',
       'In hard mode, keep green letters in their places and use the revealed yellow letters in later guesses. Yellow letters may be used again in the same position. Quit leaves the daily game to resume later; Give up ends it and counts it as done in the daily games.',
@@ -574,6 +586,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: 'Google Calendar',
     tip: 'Events from the family Google Calendar appear as tasks on their days, updated every 15 minutes (or tap Refresh). Change the event in Google Calendar; add notes here.',
     body: [
+      'The calendar grid (the 🗓️ beside the date on Home, or Calendar in the menu and Library) shows a month, or four weeks from this week, as small day cells. Each cell has the date and a color band for every timed event, placed along the cell from morning (top) to night (bottom); all-day events and dated to-dos are thin strips across the top. Tap a day for its details (beside the grid on a wide screen, below it on a phone), tap an item to open it, or Open this day. ‹ › move by a month or a week.',
       'The family Google Calendar is copied into Align every 15 minutes; “Refresh calendar” on Today does it now.',
       '• Events show as tasks on their day with the time and place; “Google Calendar” opens the calendar.',
       '• The title and time come from the calendar (change them there); notes, links, pictures and comments added in Align stay.',

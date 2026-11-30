@@ -43,9 +43,12 @@ function Section({ title, count, active, isOpen, onToggle, children }: { title: 
 }
 
 /** The ☰ menu on wide screens (on a phone, ☰ opens the Library page instead). */
-export function Sidebar({ open, onSettings }: { open: boolean; onSettings: () => void }) {
+export function Sidebar({ open, pinned, onTogglePin, onSettings }: { open: boolean; pinned: boolean; onTogglePin: () => void; onSettings: () => void }) {
   return (
-    <nav className={`sidebar${open ? ' open' : ''}`} aria-label="Main menu" aria-hidden={!open} inert={!open}>
+    <nav className={`sidebar${open ? ' open' : ''}${pinned ? ' pinned' : ''}`} aria-label="Main menu" aria-hidden={!open} inert={!open}>
+      <button type="button" className="link small sidebar-pin" onClick={onTogglePin} aria-pressed={pinned} title={pinned ? 'Let the menu float over the page' : 'Keep the menu at the left of the page'}>
+        <Icon name="pin" /> {pinned ? 'Unpin menu' : 'Pin menu'}
+      </button>
       <MenuContents onSettings={onSettings} />
     </nav>
   )
@@ -99,6 +102,8 @@ function MenuContents({ onSettings }: { onSettings: () => void }) {
       <NavLink route={{ view: 'inbox' }} label={<><Icon name="mail" /> Inbox</>} />
       <NavLink route={{ view: 'home' }} label={<><Icon name="todo" /> Tasks</>} also={['mine', 'family', 'work']} />
       <NavLink route={{ view: 'goals' }} label={<><Icon name="goal" /> Goals</>} also={['goal']} />
+      <NavLink route={{ view: 'calendar' }} label={<><Icon name="calendar" /> Calendar</>} />
+      <NavLink route={{ view: 'learn' }} label={<><Icon name="star" /> Learn</>} />
       {isMember && <NavLink route={{ view: 'games' }} label={<><Icon name="sparkle" /> Games</>} />}
       {isMember && <NavLink route={{ view: 'found-items' }} label={<><Icon name="link" /> Found item stickers</>} />}
       {isMember && <NavLink route={{ view: 'blog' }} label={<><Icon name="compose" /> New blog post</>} />}

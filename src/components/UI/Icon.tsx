@@ -77,6 +77,11 @@ const ICONS = {
     line: 'M8 3v4M16 3v4',
     detail: 'M3.5 10h17M8 14h2M12 14h2M16 14h0.5M8 17h2M12 17h2',
   },
+  'calendar-grid': {
+    emoji: '🗓️',
+    fill: 'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z',
+    detail: 'M3 9.5h18M3 14.5h18M9 4v16M15 4v16',
+  },
   refresh: { emoji: '🔄', line: 'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5' },
   settings: {
     emoji: '⚙️',

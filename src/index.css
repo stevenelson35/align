@@ -383,6 +383,23 @@ input.narrow {
 .sidebar.open {
   transform: none;
 }
+/* Pinned (the wide-screen default): the menu is a column beside the page instead of floating over it. */
+.sidebar.pinned {
+  position: sticky;
+  top: var(--top-bar-h, 3.25rem);
+  height: calc(100vh - var(--top-bar-h, 3.25rem));
+  align-self: flex-start;
+  z-index: 4;
+  transform: none;
+  box-shadow: none;
+  transition: none;
+}
+.sidebar.pinned:not(.open) {
+  display: none;
+}
+.sidebar-pin {
+  align-self: flex-end;
+}
 .sidebar-backdrop {
   position: fixed;
   inset: var(--top-bar-h, 3.25rem) 0 0;
@@ -3588,13 +3605,26 @@ a.collection-card-main {
 }
 .today-sheet {
   max-height: 65vh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   margin-bottom: 0.4rem;
   padding: 0.6rem 0.75rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: 0 -4px 16px rgb(0 0 0 / 0.12);
+}
+/* The title row stays put; only the content under it scrolls, so you always know you're in More. */
+.today-sheet > header {
+  flex: 0 0 auto;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.4rem;
+}
+.today-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 /* The sheet's title closes it, so it's a button that still looks like a heading. */
 button.today-sheet-title {
@@ -7779,3 +7809,179 @@ a.entry-title .icon:last-child {
   margin: 0;
   color: var(--color-project);
 }
+
+/* Calendar grid: day cells with a number and color bands placed by time of day. */
+.cal-layout {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .cal-layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.cal-dow {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.cal-cell {
+  position: relative;
+  aspect-ratio: 1 / 1.15;
+  min-height: 2.75rem;
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+}
+.cal-cell.outside {
+  opacity: 0.45;
+}
+.cal-cell.today {
+  border-color: var(--highlight);
+  border-width: 2px;
+}
+.cal-cell.selected {
+  outline: 2px solid var(--highlight);
+  outline-offset: 1px;
+}
+.cal-num {
+  position: absolute;
+  left: 3px;
+  bottom: 1px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+}
+.cal-band {
+  position: absolute;
+  opacity: 0.8;
+}
+.cal-strips {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  gap: 1px;
+  height: 5px;
+  z-index: 1;
+}
+.cal-strips i {
+  flex: 1;
+}
+.cal-detail h3 {
+  margin: 0 0 0.4rem;
+}
+.cal-events {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+.cal-events button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+  text-align: left;
+  padding: 0.25rem 0;
+}
+.cal-swatch {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.cal-when {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* Hangman */
+.hangman-figure {
+  width: 9rem;
+  height: auto;
+  color: var(--text);
+}
+.hangman-word {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.hangman-word span {
+  min-width: 1.4rem;
+  text-align: center;
+  border-bottom: 3px solid var(--text);
+}
+.hangman-word span.gap {
+  border-bottom-color: transparent;
+}
+.hangman-word span.revealed {
+  color: var(--color-private, #d63384);
+}
+.hangman-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.5rem 0;
+}
+.hangman-key {
+  min-width: 2.25rem;
+  padding-inline: 0.4rem;
+}
+.hangman-key.hit {
+  background: var(--color-project, #1a7f37);
+  color: #fff;
+}
+.hangman-key.miss {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+.hangman-list {
+  padding-left: 1.1rem;
+}
+
+/* Pipes */
+.pipes { --pipes-bg: var(--surface, #fff); grid-template-columns: minmax(0, 1fr); }
+.pipes .row { flex-wrap: wrap; }
+.pipes-board { box-sizing: border-box; display: grid; gap: 2px; max-width: 480px; width: 100%; background: #cbd2db; padding: 2px; border-radius: 8px; touch-action: manipulation; }
+.pipes-cell { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 4px; background: var(--pipes-bg); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.pipes-cell.rock { background: #e9ecef; cursor: default; }
+.pipes-cell.mine { box-shadow: inset 0 0 0 2px #f2b705; }
+.pipes-tile-svg { width: 100%; height: 100%; display: block; }
+.pipes-port { position: absolute; color: #fff; font-size: 0.65rem; line-height: 1; padding: 2px 3px; border-radius: 6px; }
+.pipes-port.side0 { top: 0; left: 50%; transform: translate(-50%, 0); }
+.pipes-port.side1 { right: 0; top: 50%; transform: translate(0, -50%); }
+.pipes-port.side2 { bottom: 0; left: 50%; transform: translate(-50%, 0); }
+.pipes-port.side3 { left: 0; top: 50%; transform: translate(0, -50%); }
+.pipes-hand { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.pipes-hand button { padding: 2px; border: 2px solid transparent; border-radius: 6px; background: var(--pipes-bg); }
+.pipes-hand button.selected { border-color: #f2b705; }
+.pipes-scores { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; }
+.pipes-scores li { border: 2px solid; border-radius: 8px; padding: 4px 8px; }
+.pipes-scores li.turn { background: #fff7d6; }
+.pipes-result { font-weight: 600; }
+.pipes-result.win { color: #2e9e5b; }
+
+/* Learning paths */
+.learn-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.learn-card { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: left; padding: 12px; border: 1px solid #cbd2db; border-radius: 10px; background: var(--surface, #fff); }
+.learn-emoji { font-size: 2rem; }
+.learn-view progress { width: 100%; }
+.learn-steps { padding-left: 1.2rem; }
+.learn-steps li { margin-bottom: 12px; }
+.learn-steps li.done > p { opacity: 0.6; }

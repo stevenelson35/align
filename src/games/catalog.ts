@@ -64,6 +64,18 @@ export const GAMES = [
     scoreOrder: ['hints', 'ms'],
   },
   {
+    id: 'hangman',
+    name: 'Hangman',
+    description: 'Take turns with family: one person picks a secret word and the players, everyone guesses letters in turn, and the winner picks the next word.',
+    scoreOrder: [],
+  },
+  {
+    id: 'pipes',
+    name: 'Pipes',
+    description: 'Place pipe tiles to route the water to the goal before it runs out, or take turns with family to steer your own water home.',
+    scoreOrder: [],
+  },
+  {
     id: 'glider',
     name: 'Glider',
     description: 'Tap to keep the paper plane up between the cloud towers. Played with time you earn from flashcards and the periodic table.',

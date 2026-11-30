@@ -55,8 +55,10 @@ export function TodayDock({ more, moreCount, onArrange, arranging = false, onAdd
               <Icon name="close" />
             </button>
           </header>
-          <FindAnything onPick={() => setOpen(null)} />
-          {moreCount > 0 && more}
+          <div className="today-sheet-body">
+            <FindAnything onPick={() => setOpen(null)} />
+            {moreCount > 0 && more}
+          </div>
         </div>
       )}
       <nav className="today-footer" aria-label="More and arranging">

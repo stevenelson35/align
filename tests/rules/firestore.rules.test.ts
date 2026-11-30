@@ -1555,3 +1555,98 @@ describe('view-only accounts (extended family): their own gift lists, games and 
     await assertFails(updateDoc(doc(db('grandma'), 'tasks/card1'), { title: 'changed' }))
   })
 })
+
+describe('hangman', () => {
+  const game = () => ({
+    host: 'steve', players: ['wife', 'daughter'], participants: ['steve', 'wife', 'daughter'], secret: 'Y2F0',
+    guesses: [], turn: 'wife', status: 'playing', winner: null, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  })
+  const ref = (who: string) => doc(db(who), 'hangman/g1')
+  const move = (guesses: string[], turn: string, over: Record<string, unknown> = {}) => ({ guesses, turn, updatedAt: serverTimestamp(), ...over })
+  it('lets only the host create, with the first player to move, and only participants read', async () => {
+    await assertFails(setDoc(ref('wife'), game()))
+    await assertFails(setDoc(ref('steve'), { ...game(), turn: 'daughter' }))
+    await assertFails(setDoc(ref('steve'), { ...game(), guesses: ['c'] }))
+    await assertFails(setDoc(ref('grandma'), { ...game(), host: 'grandma', participants: ['grandma', 'wife', 'daughter'] }))
+    await assertSucceeds(setDoc(ref('steve'), game()))
+    await assertSucceeds(getDoc(ref('wife')))
+    await assertFails(getDoc(ref('grandma')))
+  })
+  it('lets the player whose turn it is add one new letter, passing the turn on', async () => {
+    await setDoc(ref('steve'), game())
+    await assertFails(updateDoc(ref('daughter'), move(['c'], 'steve')))
+    await assertFails(updateDoc(ref('steve'), move(['c'], 'daughter')))
+    await assertFails(updateDoc(ref('wife'), move(['c', 'a'], 'daughter')))
+    await assertFails(updateDoc(ref('wife'), move(['C'], 'daughter')))
+    await assertFails(updateDoc(ref('wife'), move(['c'], 'grandma')))
+    await assertFails(updateDoc(ref('wife'), move(['c'], 'daughter', { winner: 'wife' })))
+    await assertFails(updateDoc(ref('wife'), move(['c'], 'daughter', { secret: 'eHh4' })))
+    await assertSucceeds(updateDoc(ref('wife'), move(['c'], 'daughter')))
+    await assertFails(updateDoc(ref('daughter'), move(['c'], 'wife')))
+    await assertFails(updateDoc(ref('daughter'), move(['x'], 'wife', { guesses: ['z'] })))
+    await assertSucceeds(updateDoc(ref('daughter'), move(['c', 'a'], 'wife')))
+    await assertSucceeds(updateDoc(ref('wife'), move(['c', 'a', 't'], 'wife', { status: 'won', winner: 'wife' })))
+    await assertFails(updateDoc(ref('wife'), move(['c', 'a', 't', 'x'], 'wife')))
+  })
+  it('lets the host end a game, and only the host delete it', async () => {
+    await setDoc(ref('steve'), game())
+    await assertFails(updateDoc(ref('wife'), { status: 'ended', updatedAt: serverTimestamp() }))
+    await assertSucceeds(updateDoc(ref('steve'), { status: 'ended', updatedAt: serverTimestamp() }))
+    await assertFails(deleteDoc(ref('wife')))
+    await assertSucceeds(deleteDoc(ref('steve')))
+  })
+})
+
+describe('pipes', () => {
+  const game = () => ({
+    host: 'steve', seed: 7, size: 6, players: ['steve', 'wife'], participants: ['steve', 'wife'],
+    board: Array(36).fill(''), hands: { steve: ['straight'], wife: ['curve'] }, bag: ['tee'], sources: [0, 8], goals: [100, 120],
+    turn: 'steve', status: 'playing', moves: 0, passes: 0, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  })
+  const ref = (who: string) => doc(db(who), 'pipes/p1')
+  const move = (turn: string, moves: number, over: Record<string, unknown> = {}) => ({ turn, moves, passes: 0, updatedAt: serverTimestamp(), ...over })
+  it('lets only the host create (going first) and only players read', async () => {
+    await assertFails(setDoc(ref('wife'), game()))
+    await assertFails(setDoc(ref('steve'), { ...game(), turn: 'wife' }))
+    await assertFails(setDoc(ref('steve'), { ...game(), players: ['steve'], participants: ['steve'] }))
+    await assertFails(setDoc(ref('steve'), { ...game(), board: [''] }))
+    await assertSucceeds(setDoc(ref('steve'), game()))
+    await assertSucceeds(getDoc(ref('wife')))
+    await assertFails(getDoc(ref('grandma')))
+  })
+  it('lets the player whose turn it is make one move and pass the turn on', async () => {
+    await setDoc(ref('steve'), game())
+    await assertFails(updateDoc(ref('wife'), move('steve', 1)))
+    await assertFails(updateDoc(ref('steve'), move('steve', 1)))
+    await assertFails(updateDoc(ref('steve'), move('wife', 2)))
+    await assertFails(updateDoc(ref('steve'), move('grandma', 1)))
+    await assertFails(updateDoc(ref('steve'), move('wife', 1, { seed: 8 })))
+    await assertFails(updateDoc(ref('steve'), move('wife', 1, { hands: { steve: [], wife: [], grandma: [] } })))
+    await assertSucceeds(updateDoc(ref('steve'), move('wife', 1, { board: ['straight.1.0', ...Array(35).fill('')] })))
+    await assertFails(updateDoc(ref('steve'), move('wife', 2)))
+    await assertSucceeds(updateDoc(ref('wife'), move('steve', 2, { status: 'done' })))
+    await assertFails(updateDoc(ref('steve'), move('wife', 3)))
+  })
+  it('lets the host end a game, and only the host delete it', async () => {
+    await setDoc(ref('steve'), game())
+    await assertFails(updateDoc(ref('wife'), { status: 'done', updatedAt: serverTimestamp() }))
+    await assertSucceeds(updateDoc(ref('steve'), { status: 'done', updatedAt: serverTimestamp() }))
+    await assertFails(deleteDoc(ref('wife')))
+    await assertSucceeds(deleteDoc(ref('steve')))
+  })
+})
+
+describe('learning progress', () => {
+  const ref = (who: string, uid: string) => doc(db(who), `learning/${uid}`)
+  const body = () => ({ done: { 'piano.sit': true }, updatedAt: serverTimestamp() })
+  it('is written only by its owner and read by family or the owner', async () => {
+    await assertSucceeds(setDoc(ref('daughter', 'daughter'), body()))
+    await assertFails(setDoc(ref('steve', 'daughter'), body()))
+    await assertFails(setDoc(ref('daughter', 'daughter'), { ...body(), extra: 1 }))
+    await assertFails(setDoc(ref('daughter', 'daughter'), { done: {}, updatedAt: new Date() }))
+    await assertSucceeds(getDoc(ref('steve', 'daughter')))
+    await assertSucceeds(getDoc(ref('daughter', 'daughter')))
+    await assertSucceeds(setDoc(ref('grandma', 'grandma'), body()))
+    await assertFails(getDoc(ref('grandma', 'daughter')))
+  })
+})

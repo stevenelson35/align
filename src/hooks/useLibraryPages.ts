@@ -26,6 +26,8 @@ export function useLibraryPages(): LibraryPage[] {
     { label: 'Home (Today)', icon: 'home', route: { view: 'today' } },
     { label: 'Inbox', icon: 'mail', route: { view: 'inbox' }, badge: unread, tile: 'panel:inbox' },
     { label: 'Tasks', icon: 'todo', route: { view: 'home' } },
+    { label: 'Calendar', icon: 'calendar', route: { view: 'calendar' } },
+    { label: 'Learning paths', icon: 'star', route: { view: 'learn' } },
     { label: 'Goals', icon: 'goal', route: { view: 'goals' }, tile: 'panel:goals' },
     { label: 'Challenges', icon: 'trophy', route: { view: 'challenges' }, tile: 'panel:challenges' },
     { label: 'Games', icon: 'sparkle', route: { view: 'games' }, tile: 'panel:games', members: true },

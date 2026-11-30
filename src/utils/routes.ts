@@ -24,6 +24,10 @@ export type Route =
   | { view: 'photos'; browser?: boolean }
   /** The read-only wall display (a kitchen screen such as an Echo Show). */
   | { view: 'wall' }
+  /** The calendar grid: a month or four weeks of day cells. */
+  | { view: 'calendar' }
+  /** Step-by-step learning paths with progress. */
+  | { view: 'learn' }
   /** The family map (OwnTracks locations); `person` (a uid) centers it on them. */
   | { view: 'map'; person?: string }
   /** Help & about; `topic` scrolls to one section. */
@@ -61,6 +65,8 @@ export function parseRoute(hash: string): Route {
     case 'reveal':
     case 'blog':
     case 'wall':
+    case 'calendar':
+    case 'learn':
     case 'library':
     case 'challenges':
     case 'inbox':

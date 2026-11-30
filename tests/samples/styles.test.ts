@@ -18,7 +18,7 @@ const REQUIRED = [
   '.library-pages', '.library-section', '.library-rows', '.library-pin',
   // Rows and sections everywhere
   '.entry-row', '.entry-line', '.entry-detail', '.section-header', '.section-icon', '.day-section', '.badge.color-family',
-  '.sidebar.open', '.sidebar-backdrop', '.challenge-track-line',
+  '.sidebar.open', '.sidebar.pinned', '.sidebar-backdrop', '.cal-cell', '.cal-band', '.hangman-key', '.pipes-board', '.pipes-cell', '.pipes-port', '.learn-card', '.today-sheet-body', '.challenge-track-line',
   // Gift lists
   '.gift-tools', '.gift-rank', '.gift-state', '.gift-pool', '.gift-arrange', '.gift-shopping-panel', '.gift-plan-note', '.shared-wishes',
   // Periodic table

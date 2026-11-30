@@ -67,6 +67,9 @@ function DayContents({ day }: { day: string }) {
         )}
         <span className="grow" />
         {day === now && <DailyGamesButton />}
+        <button type="button" className="link header-icon" onClick={() => app.navigate({ view: 'calendar' })} aria-label="Calendar grid" title="Calendar: a month or four weeks at a glance">
+          <Icon name="calendar-grid" />
+        </button>
         {day === now && <CalendarActions />}
       </header>
 

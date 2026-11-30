@@ -1047,6 +1047,93 @@ service cloud.firestore {
       }
     }
 
+    // Learning-path progress: one doc per person, {done: {"path.step": true}}. Only the owner writes it; family
+    // members read everyone's (so a parent can see how it is going), others only their own.
+    match /learning/{uid} {
+      allow read: if signedIn() && (isMember() || request.auth.uid == uid);
+      allow create, update: if (isMember() || isViewer()) && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['done', 'updatedAt'])
+        && request.resource.data.done is map && request.resource.data.done.size() <= 200
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Turn-based Hangman: the host picks the word (stored base64, family trust) and the players; players take turns
+    // adding one new letter. Participants (host + players) read; only the player whose turn it is moves.
+    match /hangman/{id} {
+      allow read: if isMember() && request.auth.uid in resource.data.participants;
+      allow create: if isMember()
+        && request.resource.data.keys().hasOnly(['host', 'players', 'participants', 'secret', 'guesses', 'turn', 'status', 'winner', 'createdAt', 'updatedAt'])
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.players is list && request.resource.data.players.size() >= 1 && request.resource.data.players.size() <= 8
+        && !(request.auth.uid in request.resource.data.players)
+        && request.resource.data.participants == [request.auth.uid].concat(request.resource.data.players)
+        && request.resource.data.secret is string && request.resource.data.secret.size() > 0 && request.resource.data.secret.size() <= 60
+        && request.resource.data.guesses == []
+        && request.resource.data.turn == request.resource.data.players[0]
+        && request.resource.data.status == 'playing' && request.resource.data.winner == null
+        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      allow update: if isMember() && resource.data.status == 'playing'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['guesses', 'turn', 'status', 'winner', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (
+          // The host ends the game.
+          (request.auth.uid == resource.data.host
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && request.resource.data.status == 'ended')
+          // The player whose turn it is adds one new lowercase letter.
+          || (request.auth.uid == resource.data.turn
+            && request.resource.data.guesses is list
+            && request.resource.data.guesses.size() == resource.data.guesses.size() + 1
+            && request.resource.data.guesses.toSet().hasAll(resource.data.guesses.toSet())
+            && request.resource.data.guesses[request.resource.data.guesses.size() - 1] is string
+            && request.resource.data.guesses[request.resource.data.guesses.size() - 1].matches('^[a-z]$')
+            && !(request.resource.data.guesses[request.resource.data.guesses.size() - 1] in resource.data.guesses)
+            && request.resource.data.turn in resource.data.players
+            && request.resource.data.status in ['playing', 'won', 'lost']
+            && (request.resource.data.winner == null || (request.resource.data.status == 'won' && request.resource.data.winner == request.auth.uid)))
+        );
+      allow delete: if isMember() && resource.data.host == request.auth.uid;
+    }
+
+    // Turn-based Pipes: everything about the game is in the doc; the player whose turn it is writes the next state
+    // (board, hands, bag, turn, passes), one move at a time. Participants read.
+    match /pipes/{id} {
+      allow read: if isMember() && request.auth.uid in resource.data.participants;
+      allow create: if isMember()
+        && request.resource.data.keys().hasOnly(['host', 'seed', 'size', 'players', 'participants', 'board', 'hands', 'bag', 'sources', 'goals', 'turn', 'status', 'moves', 'passes', 'createdAt', 'updatedAt'])
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.players is list && request.resource.data.players.size() >= 2 && request.resource.data.players.size() <= 4
+        && request.resource.data.players[0] == request.auth.uid
+        && request.resource.data.participants == request.resource.data.players
+        && request.resource.data.size in [6, 7, 8]
+        && request.resource.data.board is list && request.resource.data.board.size() == request.resource.data.size * request.resource.data.size
+        && request.resource.data.hands is map && request.resource.data.bag is list && request.resource.data.bag.size() <= 30
+        && request.resource.data.sources is list && request.resource.data.goals is list
+        && request.resource.data.turn == request.auth.uid
+        && request.resource.data.status == 'playing' && request.resource.data.moves == 0 && request.resource.data.passes == 0
+        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      allow update: if isMember() && resource.data.status == 'playing'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['board', 'hands', 'bag', 'turn', 'status', 'moves', 'passes', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (
+          // The host ends the game.
+          (request.auth.uid == resource.data.host
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && request.resource.data.status == 'done')
+          // The player whose turn it is makes one move.
+          || (request.auth.uid == resource.data.turn
+            && request.resource.data.moves == resource.data.moves + 1
+            && request.resource.data.turn in resource.data.players
+            && request.resource.data.turn != request.auth.uid
+            && request.resource.data.status in ['playing', 'done']
+            && request.resource.data.board is list && request.resource.data.board.size() == resource.data.board.size()
+            && request.resource.data.hands is map && request.resource.data.hands.keys().hasOnly(resource.data.players)
+            && request.resource.data.bag is list && request.resource.data.bag.size() <= 30
+            && request.resource.data.passes is int && request.resource.data.passes >= 0 && request.resource.data.passes <= 4)
+        );
+      allow delete: if isMember() && resource.data.host == request.auth.uid;
+    }
+
     match /gameChallenges/{id} {
       allow read: if (isMember() || isViewer()) && (
         resource.data.from == request.auth.uid

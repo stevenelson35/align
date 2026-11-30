@@ -44,7 +44,25 @@ export function AppShell({ uid, household, member }: Props) {
   const [shift, proposeShift] = useState<PendingShift | null>(null)
   const [listEditor, setListEditor] = useState<{ list: List | null; kind?: List['kind']; onCreated?: (id: string) => void } | null>(null)
   const [chat, setChat] = useState<{ open: boolean; draft: string; key: number }>({ open: false, draft: '', key: 0 })
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+  // On a wide screen the menu is pinned at the left by default (no overlap); unpinned, it floats over the page.
+  // Pinned, ☰ hides or shows it. Both choices are remembered on this device.
+  const [pinned, setPinned] = useState(() => localStorage.getItem('align.menuPinned') !== '0')
+  const [pinnedHidden, setPinnedHidden] = useState(() => localStorage.getItem('align.menuHidden') === '1')
+  const [floatOpen, setFloatOpen] = useState(false)
+  const sidebarOpen = pinned ? !pinnedHidden : floatOpen
+  const toggleMenu = () => {
+    if (pinned) {
+      localStorage.setItem('align.menuHidden', pinnedHidden ? '0' : '1')
+      setPinnedHidden(!pinnedHidden)
+    } else setFloatOpen((o) => !o)
+  }
+  const togglePin = () => {
+    localStorage.setItem('align.menuPinned', pinned ? '0' : '1')
+    localStorage.removeItem('align.menuHidden')
+    setPinnedHidden(false)
+    setFloatOpen(false)
+    setPinned(!pinned)
+  }
   // Settings belongs to the page it was opened on: going to another page (e.g. "More in Help" in a tip) closes it.
   const [settingsOpen, setSettingsOpen] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -63,10 +81,13 @@ export function AppShell({ uid, household, member }: Props) {
     }
     setMenuKey((k) => k + 1)
     if (narrow) navigate({ view: 'library' })
-    else setSidebarOpen(true)
-  }, [narrow, navigate])
+    else if (pinned) {
+      localStorage.removeItem('align.menuHidden')
+      setPinnedHidden(false)
+    } else setFloatOpen(true)
+  }, [narrow, navigate, pinned])
   const openSettings = useCallback(() => {
-    setSidebarOpen(false)
+    setFloatOpen(false)
     setSettingsOpen(routeHash(route))
   }, [route])
 
@@ -74,7 +95,7 @@ export function AppShell({ uid, household, member }: Props) {
   const openChat = useCallback((draft = '') => setChat((c) => ({ open: true, draft, key: c.key + 1 })), [])
   const go = useCallback(
     (r: AppState['route']) => {
-      setSidebarOpen(false)
+      setFloatOpen(false)
       selectTask(null) // on a phone the task panel covers the page, so a new view must not open behind it
       navigate(r)
     },
@@ -182,11 +203,11 @@ export function AppShell({ uid, household, member }: Props) {
 
   // Escape closes the desktop menu, like clicking outside it.
   useEffect(() => {
-    if (!sidebarOpen) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSidebarOpen(false)
+    if (!sidebarOpen || pinned) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFloatOpen(false)
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sidebarOpen])
+  }, [sidebarOpen, pinned])
 
   // The wall display fills the screen on its own: no top bar, menu or panels.
   if (route.view === 'wall') {
@@ -202,15 +223,15 @@ export function AppShell({ uid, household, member }: Props) {
           member={member}
           onInbox={() => go({ view: 'inbox' })}
           onHome={() => go({ view: 'today' })}
-          onMenu={() => (!narrow ? setSidebarOpen((o) => !o) : route.view !== 'library' ? go({ view: 'library' }) : window.history.length > 1 ? window.history.back() : go({ view: 'today' }))}
+          onMenu={() => (!narrow ? toggleMenu() : route.view !== 'library' ? go({ view: 'library' }) : window.history.length > 1 ? window.history.back() : go({ view: 'today' }))}
           menuOpen={narrow ? route.view === 'library' : sidebarOpen}
           onChat={() => setChat((c) => ({ ...c, open: !c.open }))}
           onSettings={openSettings}
           onSearch={() => setSearchOpen(true)}
         />
         <div className="app-body">
-          {!narrow && <Sidebar key={menuKey} open={sidebarOpen} onSettings={openSettings} />}
-          {sidebarOpen && !narrow && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} aria-hidden="true" />}
+          {!narrow && <Sidebar key={menuKey} open={sidebarOpen} pinned={pinned} onTogglePin={togglePin} onSettings={openSettings} />}
+          {sidebarOpen && !pinned && !narrow && <div className="sidebar-backdrop" onClick={() => setFloatOpen(false)} aria-hidden="true" />}
           <main className="main-panel" ref={mainRef}>
             {data.error && (
               <p className="error card">
