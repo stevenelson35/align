@@ -327,6 +327,19 @@ before = pushes().length
 sandbox.sweepInbox()
 check(pushes().slice(before).some((m) => m.token === 'wife-phone'), 'inbox: the phone signed in as the recipient does')
 
+const foundCode = 'q'.repeat(43)
+const foundRef = admin.doc(`foundItems/${foundCode}`)
+await foundRef.set({ ownerId: 'steve', name: 'Keys', email: 'steve@example.com', active: true, createdAt: new Date() })
+const foundMailCount = mails.length
+reply = post({ action: 'foundReport', code: foundCode, name: 'Finder', contact: 'finder@example.com', message: 'At the library' })
+const foundReports = await foundRef.collection('reports').get()
+check(reply.ok && foundReports.size === 1 && foundReports.docs[0].data().emailStatus === 'sent', 'found item: public report is saved and email status is recorded using the bot rules')
+check(mails.length === foundMailCount + 1 && mails.at(-1).to === 'steve@example.com' && !mails.at(-1).body.includes('finder@example.com'), 'found item: email alert goes to the owner without exposing finder details')
+await foundRef.update({ active: false })
+check(!post({ action: 'foundReport', code: foundCode, name: '', contact: '', message: 'Found' }).ok, 'found item: disabled code refuses reports')
+await foundReports.docs[0].ref.delete()
+await foundRef.delete()
+
 stub.kill()
 console.log('Calendar sync works against the emulator.')
 process.exit(0)

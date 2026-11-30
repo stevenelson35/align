@@ -506,6 +506,45 @@ service cloud.firestore {
       return signedIn() && get(/databases/$(database)/documents/household/main).data.members.get(request.auth.uid, {}).get('bot', false) == true;
     }
 
+    // Found-item codes are bearer secrets. Only the owner and the delivery bot may read them.
+    match /foundItems/{code} {
+      function validItem(d) {
+        return d.keys().hasOnly(['ownerId', 'name', 'email', 'active', 'createdAt'])
+          && d.ownerId is string && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+          && d.email is string && d.email.size() > 0 && d.email.size() <= 200
+          && d.active is bool && d.createdAt is timestamp;
+      }
+      allow read: if isBot() || (isMember() && resource.data.ownerId == request.auth.uid);
+      allow create: if isMember() && code.matches('^[A-Za-z0-9_-]{43}$')
+        && validItem(request.resource.data) && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if isMember() && resource.data.ownerId == request.auth.uid
+        && validItem(request.resource.data)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+
+      match /reports/{reportId} {
+        function item() {
+          return get(/databases/$(database)/documents/foundItems/$(code)).data;
+        }
+        function validReport(d) {
+          return d.keys().hasOnly(['name', 'contact', 'message', 'createdAt', 'emailStatus'])
+            && d.name is string && d.name.size() <= 100
+            && d.contact is string && d.contact.size() <= 200
+            && d.message is string && d.message.size() <= 2000
+            && (d.message.size() > 0 || d.contact.size() > 0)
+            && d.createdAt is timestamp && d.emailStatus in ['pending', 'sent', 'failed'];
+        }
+        allow read: if isBot() || (isMember() && item().ownerId == request.auth.uid);
+        allow create: if isBot() && item().active == true && validReport(request.resource.data)
+          && request.resource.data.createdAt == request.time && request.resource.data.emailStatus == 'pending';
+        allow update: if isBot() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['emailStatus'])
+          && request.resource.data.emailStatus in ['sent', 'failed'];
+        allow delete: if isMember() && item().ownerId == request.auth.uid;
+      }
+    }
+
     function validLocation(d) {
       return d.keys().hasOnly(['lat', 'lon', 'acc', 'batt', 'tst', 'trail', 'off', 'updatedAt', 'inside', 'events', 'pending'])
         // A suspicious jump held until the next report confirms or replaces it (not shown on the map).

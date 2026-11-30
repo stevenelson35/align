@@ -101,6 +101,41 @@ describe('goals', () => {
     progression: { start: 10, step: 1, every: 2, per: 'day', from: '2026-10-20' }, createdBy: 'steve', ...over,
   })
 
+  describe('found item stickers', () => {
+    const code = 'a'.repeat(43)
+    const item = { ownerId: 'steve', name: 'Keys', email: 'steve@example.com', active: true, createdAt: serverTimestamp() }
+    const report = { name: '', contact: '', message: 'Found at the park', emailStatus: 'pending', createdAt: serverTimestamp() }
+    async function addBot() {
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        await updateDoc(doc(ctx.firestore() as unknown as Firestore, 'household/main'), {
+          'members.bot': { role: 'member', bot: true, displayName: 'Bot', color: '#000000' },
+        })
+      })
+    }
+    it('keeps codes and reports private and permits only the bot to deliver', async () => {
+      await addBot()
+      await assertFails(setDoc(doc(db('steve'), 'foundItems/short'), item))
+      await assertSucceeds(setDoc(doc(db('steve'), 'foundItems', code), item))
+      await assertFails(getDoc(doc(db(), 'foundItems', code)))
+      await assertFails(getDoc(doc(db('wife'), 'foundItems', code)))
+      await assertSucceeds(getDoc(doc(db('bot'), 'foundItems', code)))
+      await assertSucceeds(getDocs(query(collection(db('steve'), 'foundItems'), where('ownerId', '==', 'steve'))))
+      await assertFails(getDocs(collection(db('wife'), 'foundItems')))
+      const path = `foundItems/${code}/reports/r1`
+      await assertFails(setDoc(doc(db(), path), report))
+      await assertFails(setDoc(doc(db('steve'), path), report))
+      await assertSucceeds(setDoc(doc(db('bot'), path), report))
+      await assertSucceeds(getDoc(doc(db('steve'), path)))
+      await assertFails(getDoc(doc(db('wife'), path)))
+      await assertFails(updateDoc(doc(db('bot'), path), { message: 'changed' }))
+      await assertSucceeds(updateDoc(doc(db('bot'), path), { emailStatus: 'sent' }))
+      await assertFails(updateDoc(doc(db('wife'), 'foundItems', code), { active: false }))
+      await assertSucceeds(updateDoc(doc(db('steve'), 'foundItems', code), { active: false }))
+      await assertFails(setDoc(doc(db('bot'), `foundItems/${code}/reports/r2`), report))
+      await assertSucceeds(deleteDoc(doc(db('steve'), path)))
+    })
+  })
+
   it('keeps a private goal to its owner, who can log days', async () => {
     await assertSucceeds(setDoc(doc(db('steve'), 'goals/p'), goal()))
     await assertSucceeds(updateDoc(doc(db('steve'), 'goals/p'), { 'log.2026-10-20.value': 12 }))

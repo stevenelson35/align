@@ -63,6 +63,11 @@ function installHourlyTrigger() {
   installTrigger()
 }
 
+/** Run once after adding the mail scope, so a public report never has to request authorization. */
+function authorizeFoundReports() {
+  console.log('Email recipients available today: ' + MailApp.getRemainingDailyQuota())
+}
+
 /** The trigger's entry point. One sync at a time: a scheduled run and a "Refresh calendar" tap could overlap. */
 function syncCalendar() {
   var lock = LockService.getScriptLock()
@@ -82,7 +87,8 @@ function doPost(e) {
   var result
   try {
     var body = JSON.parse((e && e.postData && e.postData.contents) || '{}')
-    if (e && e.parameter && e.parameter.loc) result = location_(e.parameter.loc, body)
+    if (body.action === 'foundReport') result = foundReport_(body)
+    else if (e && e.parameter && e.parameter.loc) result = location_(e.parameter.loc, body)
     else if (body.action === 'locationKey') result = locationKey_(body.idToken)
     else if (body.action === 'notify') result = notify_(body.idToken, body.ids)
     else result = body.voice ? voice_(body) : manualSync_(body.idToken)
@@ -90,6 +96,68 @@ function doPost(e) {
     result = { ok: false, error: String((err && err.message) || err) }
   }
   return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON)
+}
+
+// The script receives no reliable client IP. The global and per-code limits bound saved reports and email, not all
+// incoming traffic; a photographed code can still be abused, so owners can turn it off.
+function foundReport_(body) {
+  if (typeof body.code !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(body.code)) return { ok: false, error: 'This code is not available.' }
+  if (typeof body.name !== 'string' || typeof body.contact !== 'string' || typeof body.message !== 'string'
+      || body.name.length > 100 || body.contact.length > 200 || body.message.length > 2000) {
+    return { ok: false, error: 'Please check the lengths of your answers.' }
+  }
+  var name = body.name.trim(), contact = body.contact.trim(), message = body.message.trim()
+  if (!contact && !message) return { ok: false, error: 'Please add a note or contact information.' }
+  var lock = LockService.getScriptLock()
+  if (!lock.tryLock(5000)) return { ok: false, error: 'The service is busy. Please try again.' }
+  try {
+    var props = PropertiesService.getScriptProperties()
+    var day = new Date().toISOString().slice(0, 10)
+    var counts = JSON.parse(props.getProperty('foundReportLimits') || '{}')
+    if (counts.day !== day) counts = { day: day, total: 0, attempts: 0, codes: {} }
+    if ((counts.attempts || 0) >= 300) return { ok: false, error: 'This service has reached its daily limit. Please try again tomorrow.' }
+    if (counts.total >= 40 || (counts.codes[body.code] || 0) >= 3) {
+      return { ok: false, error: 'This service has reached its daily limit. Please try again tomorrow.' }
+    }
+    counts.attempts = (counts.attempts || 0) + 1
+    props.setProperty('foundReportLimits', JSON.stringify(counts))
+    var cfg = config_(props.getProperties())
+    var api = firestoreApi_(cfg, signIn_(cfg))
+    var item = api.get('foundItems/' + body.code)
+    if (!item || item.fields.active !== true) return { ok: false, error: 'This code is not available.' }
+    // Reserve before writing; failures use a slot rather than permitting unlimited retries.
+    counts.total++
+    counts.codes[body.code] = (counts.codes[body.code] || 0) + 1
+    props.setProperty('foundReportLimits', JSON.stringify(counts))
+    var reportId = Utilities.getUuid().replace(/-/g, '').slice(0, 20)
+    var reportPath = 'foundItems/' + body.code + '/reports/' + reportId
+    api.commit([{
+      update: { name: api.docName(reportPath), fields: toFields_({ name: name, contact: contact, message: message, emailStatus: 'pending' }) },
+      currentDocument: { exists: false },
+      updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],
+    }])
+    var status = 'sent'
+    try {
+      MailApp.sendEmail(item.fields.email, 'Someone found an item', 'A found-item report is waiting in Align. Sign in to see it.' + (cfg.ALIGN_URL ? '\n\n' + cfg.ALIGN_URL.replace(/#.*$/, '') + '#/found-items' : ''))
+    } catch (err) {
+      status = 'failed'
+      console.error('Found-item email failed.')
+    }
+    try {
+      api.commit([{
+        update: { name: api.docName(reportPath), fields: toFields_({ emailStatus: status }) },
+        updateMask: { fieldPaths: ['emailStatus'] },
+      }])
+    } catch (err) {
+      console.error('Found-item email status could not be saved.')
+    }
+    return { ok: true }
+  } catch (err) {
+    console.error('Found-item report failed.')
+    return { ok: false, error: 'The report could not be sent. Please try again later.' }
+  } finally {
+    lock.releaseLock()
+  }
 }
 
 function manualSync_(idToken) {

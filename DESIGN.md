@@ -688,6 +688,14 @@ firestore.rules, firestore.indexes.json
 
 ## 13. Status & Handoff
 
+### Found item stickers
+- Members can create private items and printable, customizable QR stickers in Found item stickers. A scan opens a
+  public no-login form; notes/contact details are private reports for the owner. Email alerts are sent separately,
+  with failed or unconfirmed delivery shown on the report. Codes can be turned off and replaced with new stickers.
+- Deploy Firestore rules first, then update the calendar Apps Script code and manifest (`script.send_mail` scope),
+  authorize it, and redeploy its existing web app before deploying the web app. See `scripts/apps-script/README.md`.
+  Public submissions have daily limits, but no reliable per-IP rate limit. Test printed codes on a real phone.
+
 ### Flashcard map challenges
 - Challenges now include staged flashcard maps: one to three Everyone-visible sets per stage; any choice leads to the
   next stage. Each set's card IDs are snapshotted at creation. A correct multiple-choice answer after creation is

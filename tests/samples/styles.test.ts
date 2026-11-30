@@ -31,6 +31,7 @@ const REQUIRED = [
   '.game-invitations-list', '.game-invitation-row', '.balance-colors', '.balance-fixed', '.daily-chip.done',
   '.photo-browser-image', '.photo-browser-timeline', '.photo-browser-filters',
   '.card-race-map', '.card-race-node', '.card-race-line.complete',
+  '.found-public', '.found-sticker', '.found-print-sheet',
 ]
 
 describe('the stylesheet', () => {

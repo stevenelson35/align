@@ -48,6 +48,33 @@
   background: var(--bg);
 }
 
+.found-public { max-width: 34rem; margin: 2rem auto; padding: 1rem; }
+.found-form, .found-create, .found-details { display: grid; gap: .75rem; }
+.found-form label, .found-create label, .found-options label { display: grid; gap: .25rem; }
+.found-form input, .found-form textarea, .found-create input, .found-options input, .found-options select { width: 100%; }
+.found-item-list, .found-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.found-details, .found-designer { margin-top: 1rem; }
+.found-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; }
+.found-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.found-preview { margin: 1rem 0; overflow-x: auto; }
+.found-sticker {
+  box-sizing: border-box; width: var(--sticker-size); height: var(--sticker-size); flex: 0 0 var(--sticker-size);
+  border: 2mm solid var(--sticker-color); background: white; color: black; display: flex; flex-direction: column;
+  justify-content: center; align-items: center; text-align: center; overflow: hidden; padding: 2mm;
+  font-family: sans-serif; font-size: 9pt; font-weight: 700; line-height: 1.1;
+}
+.found-sticker.round { border-radius: 50%; }
+.found-sticker.rounded { border-radius: 12%; }
+.found-sticker > svg { width: 60%; height: auto; flex: 0 0 auto; }
+.found-sticker-heading, .found-sticker-id { max-width: 75%; overflow-wrap: anywhere; }
+.found-sticker-heading .icon { width: 1em; height: 1em; }
+.found-print-sheet { display: none; }
+@media print {
+  body:has(> .found-print-sheet) > * { display: none !important; }
+  body > .found-print-sheet { display: flex !important; width: 100%; flex-wrap: wrap; gap: 3mm; }
+  .found-sticker { break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+
 html:root[data-accent-all] {
   --highlight: var(--brand);
   --highlight-bg: color-mix(in srgb, var(--brand) 14%, transparent);

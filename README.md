@@ -8,6 +8,7 @@ Household organizer for the Nelson family, live at https://align.itsallonesong.c
 - **pick lists** (what to watch / read / play tonight, ranked from everyone's ratings) and **voting boards** (weekly tokens for family decisions)
 - **investing**: expandable investment lists with separate audiences, prices, news, P/E and available same-industry peer comparisons, plus an independently shared post-earnings overreactions feed — private by default, research help, never advice
 - contacts, gift lists (with secret ideas), the family Google Calendar, the family map (OwnTracks), the blog and photos
+- printable found-item QR stickers with private reports and email alerts
 - texting family members about a task, a board or a photo, and switching people on a shared phone
 
 **Pick list or voting board?** A pick list is a standing collection you choose from again and again: everyone rates

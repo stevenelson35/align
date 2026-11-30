@@ -29,6 +29,7 @@ import { LanguagesView } from '../Languages/LanguagesView'
 import { GamesView } from '../Games/GamesView'
 import { KindView } from './KindView'
 import { ChallengesView } from '../Challenges/Challenges'
+import { FoundItemsView } from '../Found/FoundItemsView'
 
 // The map library (Leaflet) loads only when the map is opened.
 const FamilyMap = lazy(() => import('../Map/FamilyMap'))
@@ -112,6 +113,8 @@ export function MainView() {
       return <LibraryView />
     case 'challenges':
       return <ChallengesView />
+    case 'found-items':
+      return <FoundItemsView />
     case 'kind':
       return <KindView key={route.section} section={route.section} />
     case 'elements':

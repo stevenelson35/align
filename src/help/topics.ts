@@ -22,6 +22,7 @@ export type HelpTopicId =
   | 'details'
   | 'texting'
   | 'inbox'
+  | 'foundItems'
   | 'elements'
   | 'languages'
   | 'goals'
@@ -53,6 +54,17 @@ export interface HelpTopic {
 }
 
 export const HELP_TOPICS: HelpTopic[] = [
+  {
+    id: 'foundItems',
+    title: 'Found item stickers',
+    tip: 'Create a private item and print a QR sticker. A finder can send you a note without signing in.',
+    body: [
+      'Open Found item stickers from the menu, name your item, and enter an email for alerts. Your items and reports are private to your account.',
+      'Choose a shape, border color, size, wording, icon, optional printed identifier and number of copies. Print at actual size on a blank sheet and cut out the stickers. Pre-cut sheets may not line up. Anything printed on a sticker is public, so avoid personal details.',
+      'The finder scans the code and can send a note or contact information. You can read and delete reports here. An email alert is sent separately; if it fails, the saved report shows that. Without contact information you may not be able to reply.',
+      'A photographed code can be used by anyone. Turn it off if misused, and create a new sticker for a new code. Daily submission limits help with spam but cannot prevent all abuse. Test every printed code with a phone.',
+    ],
+  },
   {
     id: 'start',
     title: 'Getting started',

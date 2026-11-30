@@ -69,6 +69,20 @@ Align can ask the script to sync right away. The button appears on **Today** and
 
 **Updating the script later:** after pasting new code, use **Deploy → Manage deployments → ✏ (edit) → Version: New version → Deploy**. That keeps the same URL. A *New deployment* would give a new URL, which you'd then have to put in `.env.production.local` again.
 
+## Found item reports
+
+The public sticker form uses this same web app. After deploying the matching Firestore rules, paste the updated
+`calendar-sync.gs` and update `appsscript.json` with the `script.send_mail` scope from this repository. Run
+`authorizeFoundReports` in the editor and authorize the new scope when prompted, then **Manage deployments → Edit →
+New version → Deploy**. The web deployment must have
+`VITE_CALENDAR_SYNC_URL` set. Test a sticker end-to-end before relying on it; older deployments don't handle reports.
+
+The script saves each report privately before attempting an email alert to the address selected by the item's owner.
+The owner's item page shows failed or unconfirmed email delivery. Limits reset at UTC midnight: 300 valid-format
+attempts, 40 reports overall and 3 reports per code per day. They limit database writes and mail, not all incoming
+traffic; a known code can still be abused or exhaust the quota. Disable a misused code and print a new one. Apps
+Script and email quotas can also interrupt delivery. Do not log finder details or put the code in public logs.
+
 ## Inbox notifications (refactor phase 4, 2026-11-13)
 
 When someone sends something to another person's Align Inbox (Send → Align, or a game invitation), their app posts
