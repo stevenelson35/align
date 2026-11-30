@@ -38,6 +38,9 @@ export function OnThisDay({ day }: { day: string }) {
         <button type="button" className="link small" onClick={() => navigate({ view: 'photos' })} title="All the favorite photos" aria-label="All photos">
           <Icon name="photo" /> All
         </button>
+        <button type="button" className="link small" onClick={() => navigate({ view: 'photos', browser: true })} title="Browse favorite photos">
+          Browse
+        </button>
         <button type="button" className="link small" onClick={() => setHidden(!hidden)} aria-expanded={!hidden}>
           {hidden ? 'Show' : 'Hide'}
         </button>

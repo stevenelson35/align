@@ -1291,6 +1291,47 @@ describe('investing', () => {
   })
 })
 
+describe('flashcard map races', () => {
+  const race = {
+    title: 'Card race', createdBy: 'steve', invited: ['steve', 'wife', 'grandma'],
+    stages: [{ sets: [{ listId: 'cards', cardIds: ['card1', 'card2'] }] }],
+    cardIds: ['card1', 'card2'], status: 'active', createdAt: serverTimestamp(),
+  }
+  it('limits race visibility, lets players add only their own new server-timed answers, and keeps finished progress', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const admin = ctx.firestore() as unknown as Firestore
+      await setDoc(doc(admin, 'lists/cards'), { ...lists.familyVisible, kind: 'cards' })
+      await setDoc(doc(admin, 'tasks/card1'), task('familyVisible', { listId: 'cards' }))
+      await setDoc(doc(admin, 'tasks/card2'), task('familyVisible', { listId: 'cards' }))
+    })
+    const ref = (who: string) => doc(db(who), 'cardRaces/r1')
+    const progress = (who: string, player: string) => doc(db(who), 'cardRaces/r1/progress', player)
+    await assertFails(setDoc(ref('steve'), { ...race, createdAt: new Date('2020-01-01') }))
+    await assertFails(setDoc(ref('steve'), { ...race, stages: [{ sets: [{ listId: 'cards', cardIds: ['not-in-map'] }] }] }))
+    await assertSucceeds(setDoc(ref('steve'), race))
+    await assertSucceeds(getDoc(ref('wife')))
+    await assertSucceeds(getDocs(query(collection(db('wife'), 'cardRaces'), where('invited', 'array-contains', 'wife'))))
+    await assertSucceeds(getDocs(collection(db('wife'), 'cardRaces/r1/progress')))
+    await assertFails(getDoc(ref('daughter')))
+    await assertFails(getDocs(collection(db('daughter'), 'cardRaces/r1/progress')))
+    await assertFails(setDoc(progress('daughter', 'daughter'), { lastCard: 'card1', correct: { card1: serverTimestamp() } }))
+    await assertFails(setDoc(progress('wife', 'steve'), { lastCard: 'card1', correct: { card1: serverTimestamp() } }))
+    await assertFails(setDoc(progress('wife', 'wife'), { lastCard: 'card1', correct: { card1: new Date('2020-01-01') } }))
+    await assertFails(setDoc(progress('wife', 'wife'), { lastCard: 'familyVisibleTask', correct: { familyVisibleTask: serverTimestamp() } }))
+    await assertFails(setDoc(progress('wife', 'wife'), { lastCard: 'card1', correct: { card1: serverTimestamp(), card2: serverTimestamp() } }))
+    await assertSucceeds(setDoc(progress('wife', 'wife'), { lastCard: 'card1', correct: { card1: serverTimestamp() } }))
+    await assertSucceeds(updateDoc(progress('wife', 'wife'), { lastCard: 'card2', 'correct.card2': serverTimestamp() }))
+    await assertFails(updateDoc(progress('wife', 'wife'), { lastCard: 'card1', 'correct.card1': serverTimestamp() }))
+    await assertFails(updateDoc(progress('wife', 'wife'), { lastCard: 'card2', 'correct.card2': null }))
+    await assertSucceeds(setDoc(progress('grandma', 'grandma'), { lastCard: 'card1', correct: { card1: serverTimestamp() } }))
+    await assertFails(updateDoc(ref('wife'), { status: 'ended' }))
+    await assertFails(updateDoc(ref('steve'), { cardIds: ['card1'] }))
+    await assertSucceeds(updateDoc(ref('steve'), { status: 'ended' }))
+    await assertFails(setDoc(progress('steve', 'steve'), { lastCard: 'card1', correct: { card1: serverTimestamp() } }))
+    await assertFails(deleteDoc(progress('wife', 'wife')))
+  })
+})
+
 describe('family challenges', () => {
   const me = (extra = {}) => ({ nickname: 'Steve', icon: '🏃', color: '#2da44e', start: 200, goal: 170, joinedAt: '2026-11-28T12:00:00Z', ...extra })
   const challenge = { title: 'The Road to 40', unit: 'lb', goalIcon: '🏁', createdBy: 'steve', invited: ['steve', 'wife'], players: { steve: me() }, status: 'active', createdAt: '2026-11-28T12:00:00Z' }

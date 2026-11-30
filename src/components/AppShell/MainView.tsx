@@ -16,6 +16,7 @@ import { GiftsView } from '../Gifts/GiftsView'
 import { NotesView } from '../Tasks/NotesView'
 import { ListView } from '../Tasks/ListView'
 import { PhotosView } from '../Photos/PhotosView'
+import { PhotoBrowser } from '../Photos/PhotoBrowser'
 import { HelpView } from '../Help/HelpView'
 import { BoardsView } from '../Voting/BoardsView'
 import { BoardView } from '../Voting/BoardView'
@@ -88,7 +89,7 @@ export function MainView() {
     case 'blog':
       return <BlogPostView />
     case 'photos':
-      return <PhotosView />
+      return route.browser ? <PhotoBrowser /> : <PhotosView />
     case 'wall':
       return null // drawn by AppShell on its own
     case 'map':

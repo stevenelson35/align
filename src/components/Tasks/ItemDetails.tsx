@@ -53,6 +53,7 @@ export function ItemDetails({ item, list }: { item: Task; list: List }) {
       customIcon={item.customIcon}
       onEdit={app.canEdit(item) || ownGiftIdea(item, list, app.member.role, app.uid) ? () => setMode('edit') : undefined}
       onClose={() => app.selectTask(null)}
+      closeLabel={isGift ? (app.route.view === 'list' || app.route.view === 'task' ? 'Back to list' : 'Back') : undefined}
       facts={
         <>
           {href && (

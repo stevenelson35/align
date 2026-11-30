@@ -54,7 +54,7 @@ export function AppShell({ uid, household, member }: Props) {
   // The breadcrumb's "Menu" / "Links": open the menu with that section expanded. The menu reads its open section
   // when it mounts, so it's stored and the menu remounted.
   const [menuKey, setMenuKey] = useState(0)
-  // On a phone the menu is the Library page (☰ goes there, and back); on a wide screen it sits beside the page.
+  // On a phone the menu is the Library page; on a wide screen it opens over the page.
   const narrow = useNarrow()
   const openMenu = useCallback((section?: string) => {
     if (section) {
@@ -180,7 +180,7 @@ export function AppShell({ uid, household, member }: Props) {
       </>
     ) : undefined
 
-  // Escape closes the phone menu, like tapping outside it.
+  // Escape closes the desktop menu, like clicking outside it.
   useEffect(() => {
     if (!sidebarOpen) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSidebarOpen(false)
@@ -203,6 +203,7 @@ export function AppShell({ uid, household, member }: Props) {
           onInbox={() => go({ view: 'inbox' })}
           onHome={() => go({ view: 'today' })}
           onMenu={() => (!narrow ? setSidebarOpen((o) => !o) : route.view !== 'library' ? go({ view: 'library' }) : window.history.length > 1 ? window.history.back() : go({ view: 'today' }))}
+          menuOpen={narrow ? route.view === 'library' : sidebarOpen}
           onChat={() => setChat((c) => ({ ...c, open: !c.open }))}
           onSettings={openSettings}
           onSearch={() => setSearchOpen(true)}

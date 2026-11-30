@@ -21,7 +21,7 @@ export type Route =
   /** ✍ New blog post. */
   | { view: 'blog' }
   /** Favorite photos (psort). */
-  | { view: 'photos' }
+  | { view: 'photos'; browser?: boolean }
   /** The read-only wall display (a kitchen screen such as an Echo Show). */
   | { view: 'wall' }
   /** The family map (OwnTracks locations); `person` (a uid) centers it on them. */
@@ -59,7 +59,6 @@ export function parseRoute(hash: string): Route {
     case 'goals':
     case 'reveal':
     case 'blog':
-    case 'photos':
     case 'wall':
     case 'library':
     case 'challenges':
@@ -67,6 +66,8 @@ export function parseRoute(hash: string): Route {
     case 'daily':
     case 'languages':
       return { view: parts[0] }
+    case 'photos':
+      return parts[1] === 'browse' ? { view: 'photos', browser: true } : { view: 'photos' }
     case 'map':
       return parts[1] ? { view: 'map', person: parts[1] } : { view: 'map' }
     case 'elements':
@@ -122,6 +123,8 @@ export function routeHash(route: Route): string {
       return `#/goal/${encodeURIComponent(route.goalId)}`
     case 'games':
       return route.challengeId ? `#/games/${encodeURIComponent(route.challengeId)}` : route.gameId ? `#/games/${route.daily ? 'daily' : 'play'}/${encodeURIComponent(route.gameId)}${route.day ? `/${route.day}` : ''}` : '#/games'
+    case 'photos':
+      return route.browser ? '#/photos/browse' : '#/photos'
     case 'help':
       return route.topic ? `#/help/${route.topic}` : '#/help'
     case 'map':

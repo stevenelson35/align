@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { PHOTO_BROWSER_URL, type Favorite } from '../../photos/favorites'
+import type { Favorite } from '../../photos/favorites'
 import { Icon } from '../UI/Icon'
 import { PhotoGrid } from './PhotoGrid'
 import { PhotoViewer } from './PhotoViewer'
 import { HelpTip } from '../UI/HelpTip'
+import { useApp } from '../../hooks/useApp'
 
-/** #/photos: the favorites psort publishes, to look through and text. The blog's browser filters by person and event. */
+/** #/photos: the favorites psort publishes, to look through and text. */
 export function PhotosView() {
   const [open, setOpen] = useState<Favorite | null>(null)
+  const { navigate } = useApp()
   return (
     <section>
       <header className="view-header">
@@ -16,9 +18,9 @@ export function PhotosView() {
         </h2>
         <HelpTip topic="photos" />
         <span className="grow" />
-        <a className="button-link small" href={PHOTO_BROWSER_URL} target="_blank" rel="noopener noreferrer">
-          Blog photo browser <Icon name="external" />
-        </a>
+        <button type="button" className="small" onClick={() => navigate({ view: 'photos', browser: true })}>
+          <Icon name="photo" /> Photo browser
+        </button>
       </header>
       <p className="muted small">Favorites from the photo library. Tap one to see it larger or text it to someone.</p>
       <PhotoGrid onChoose={setOpen} />

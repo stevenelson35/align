@@ -16,6 +16,11 @@ const household = {
 } as unknown as Household
 
 describe('texting', () => {
+  it('round-trips both photo views without changing the existing photos route', () => {
+    expect(parseRoute(routeHash({ view: 'photos' }))).toEqual({ view: 'photos' })
+    expect(routeHash({ view: 'photos', browser: true })).toBe('#/photos/browse')
+    expect(parseRoute('#/photos/browse')).toEqual({ view: 'photos', browser: true })
+  })
   it('round-trips an investment link without quantities or report contents', () => {
     const route = { view: 'investment', listId: 'list / one', symbol: 'BRK.B' } as const
     const hash = routeHash(route)

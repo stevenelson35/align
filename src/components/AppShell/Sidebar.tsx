@@ -42,10 +42,10 @@ function Section({ title, count, active, isOpen, onToggle, children }: { title: 
   )
 }
 
-/** The ☰ menu: beside the page on a wide screen (on a phone, ☰ opens it as the Library page instead). */
+/** The ☰ menu on wide screens (on a phone, ☰ opens the Library page instead). */
 export function Sidebar({ open, onSettings }: { open: boolean; onSettings: () => void }) {
   return (
-    <nav className={`sidebar${open ? ' open' : ''}`}>
+    <nav className={`sidebar${open ? ' open' : ''}`} aria-label="Main menu" aria-hidden={!open} inert={!open}>
       <MenuContents onSettings={onSettings} />
     </nav>
   )

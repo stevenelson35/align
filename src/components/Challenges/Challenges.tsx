@@ -21,13 +21,14 @@ import {
   PLAYER_ICONS,
   ranked,
   series,
-  trackPositions,
   type Challenge,
   type ChallengePlayer,
 } from '../../utils/challenges'
 import { canLogGoal } from '../../utils/tasks'
 import { Icon } from '../UI/Icon'
 import { SectionHeader } from '../UI/SectionHeader'
+import { ChallengeTrack } from './ChallengeTrack'
+import { CardRaces } from './CardRaces'
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err))
 const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1))
@@ -42,16 +43,14 @@ export function ChallengesPanel() {
   const all = useChallenges(app.uid, app.canPlay)
   const invites = all.filter((c) => c.status === 'active' && !c.players[app.uid])
   const active = all.filter((c) => c.status === 'active' && c.players[app.uid])
-  if (!invites.length && !active.length) return null
   return (
-    <div className="day-section challenges-panel">
-      {invites.map((c) => (
-        <Invitation key={c.id} c={c} />
-      ))}
-      {active.map((c) => (
-        <ChallengeCard key={c.id} c={c} />
-      ))}
-    </div>
+    <>
+      <CardRaces />
+      {(invites.length > 0 || active.length > 0) && <div className="day-section challenges-panel">
+        {invites.map((c) => <Invitation key={c.id} c={c} />)}
+        {active.map((c) => <ChallengeCard key={c.id} c={c} />)}
+      </div>}
+    </>
   )
 }
 
@@ -77,6 +76,7 @@ export function ChallengesView() {
         )}
       </header>
       <p className="muted small">A race to each person’s own goal, measured in percent of it, so different goals compare fairly. Each challenge shows on Home for everyone in it.</p>
+      <CardRaces page />
       {making && <NewChallenge onDone={() => setMaking(false)} />}
       <div className="challenges-panel">
         {invites.map((c) => (
@@ -86,7 +86,7 @@ export function ChallengesView() {
           <ChallengeCard key={c.id} c={c} startOpen />
         ))}
       </div>
-      {!active.length && !invites.length && !making && <p className="muted small">No challenges yet.</p>}
+      {!active.length && !invites.length && !making && <p className="muted small">No goal challenges yet.</p>}
       {past.length > 0 && (
         <>
           <h3 className="small muted">Past challenges</h3>
@@ -98,34 +98,6 @@ export function ChallengesView() {
         </>
       )}
     </section>
-  )
-}
-
-/**
- * The short track in a challenge's heading: 0% on the left, the finish icon on the right, everyone's icon where they
- * are (close ones stack). It fits between the title and Show.
- */
-function Track({ c }: { c: Challenge }) {
-  const spots = trackPositions(c)
-  const lanes = Math.max(1, ...spots.map((s) => s.lane + 1))
-  return (
-    <span className="challenge-track" aria-hidden="true">
-      <span className="challenge-track-run" style={{ height: `${0.3 + lanes * 1.05}rem` }}>
-        <span className="challenge-track-line" />
-        {spots.map((s) => (
-          <span
-            key={s.uid}
-            className="challenge-track-icon"
-            // At 0% the icon starts at the line's start; at 100% it ends at the line's end.
-            style={{ left: `${s.pct}%`, transform: `translateX(-${s.pct}%)`, bottom: `${s.lane * 1.05}rem`, borderColor: c.players[s.uid].color }}
-            title={`${c.players[s.uid].nickname}: ${s.pct}%`}
-          >
-            {c.players[s.uid].icon}
-          </span>
-        ))}
-      </span>
-      <span className="challenge-track-goal">{c.goalIcon}</span>
-    </span>
   )
 }
 
@@ -194,7 +166,7 @@ function ChallengeCard({ c, startOpen = false }: { c: Challenge; startOpen?: boo
 
   return (
     <article className={`challenge-card${ended ? ' ended' : ''}`}>
-      <SectionHeader icon="trophy" title={c.title} onTitleClick={() => setOpen(!open)} expanded={open} help="challenges" beside={<Track c={c} />}>
+      <SectionHeader icon="trophy" title={c.title} onTitleClick={() => setOpen(!open)} expanded={open} help="challenges" beside={<ChallengeTrack c={c} />}>
         <button type="button" className="link small" onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? 'Hide' : 'Show'}
         </button>

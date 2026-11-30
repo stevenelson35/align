@@ -4,7 +4,6 @@
 // day", and text a photo. Read-only: nothing in Align changes what psort publishes.
 
 export const PHOTOS_BASE = 'https://www.itsallonesong.com/pics/browse/'
-export const PHOTO_BROWSER_URL = 'https://blog.itsallonesong.com/browse.html'
 
 export interface Favorite {
   /** File name without extension, e.g. "20260703_145634". */
@@ -14,13 +13,16 @@ export interface Favorite {
   people: string[]
   /** Named event slug (e.g. "summer-vacation-2026"), if it falls in one. */
   event: string | null
+  /** Nested event and tags, present only when published by psort. */
+  sub_event?: string
+  tags?: string[]
   /** A top pick. */
   top?: boolean
 }
 
 export interface FavoritesManifest {
   photos: Favorite[]
-  events: { slug: string; name: string; start: string; end: string }[]
+  events: { slug: string; name: string; start: string; end: string; parent?: string }[]
 }
 
 /** The sizes psort renders (the blog's list); 640 for thumbnails, 1024 to look at, 2048 to send or post. */

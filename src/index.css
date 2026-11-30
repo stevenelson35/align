@@ -330,11 +330,16 @@ input.narrow {
 }
 
 .menu-button {
-  display: none;
+  display: inline-block;
   font-size: 1.25rem;
 }
 
 .sidebar {
+  position: fixed;
+  top: var(--top-bar-h, 3.25rem);
+  bottom: 0;
+  left: 0;
+  z-index: 14;
   width: 15rem;
   flex-shrink: 0;
   padding: 0.75rem;
@@ -344,6 +349,18 @@ input.narrow {
   flex-direction: column;
   gap: 0.15rem;
   overflow-y: auto;
+  transform: translateX(-100%);
+  transition: transform 0.15s;
+  box-shadow: 4px 0 16px rgb(0 0 0 / 0.1);
+}
+.sidebar.open {
+  transform: none;
+}
+.sidebar-backdrop {
+  position: fixed;
+  inset: var(--top-bar-h, 3.25rem) 0 0;
+  z-index: 13;
+  background: rgb(0 0 0 / 0.3);
 }
 
 .nav-section {
@@ -790,33 +807,6 @@ table.moves td {
 
   .filters:not(.open) {
     display: none;
-  }
-
-  .menu-button {
-    display: inline-block;
-  }
-
-  .sidebar {
-    position: fixed;
-    top: 3rem;
-    bottom: 0;
-    left: 0;
-    z-index: 14; /* above an open task panel (12) and the backdrop (13), so ☰ always works */
-    transform: translateX(-100%);
-    transition: transform 0.15s;
-    box-shadow: 4px 0 16px rgb(0 0 0 / 0.1);
-  }
-
-  .sidebar.open {
-    transform: none;
-  }
-
-  /* Tapping anywhere outside the open menu closes it. */
-  .sidebar-backdrop {
-    position: fixed;
-    inset: 3rem 0 0;
-    z-index: 13;
-    background: rgb(0 0 0 / 0.3);
   }
 
   .main-panel {
@@ -1752,6 +1742,92 @@ button:not(.secondary):not(.link):not(.row-action):not(.star):not(.nav-link):not
   align-items: center;
   gap: 0.5rem;
   margin: 0.5rem 0;
+}
+.photo-browser {
+  max-width: 900px;
+}
+.photo-browser-image {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.photo-browser-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  margin: auto;
+  object-fit: contain;
+  touch-action: pan-y pinch-zoom;
+}
+.photo-browser-caption {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.photo-browser .photo-navigation {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.photo-browser-timeline {
+  margin: 1rem 0;
+}
+.photo-browser-track {
+  position: relative;
+  height: 0.75rem;
+  margin: 0.3rem 0.5rem 0;
+  background: var(--bg);
+  overflow: hidden;
+}
+.photo-browser-tick, .photo-browser-band {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+.photo-browser-tick {
+  width: 2px;
+  background: var(--text);
+  opacity: 0.5;
+}
+.photo-browser-band {
+  background: color-mix(in srgb, var(--brand) 35%, transparent);
+}
+.photo-browser-timeline input {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+.photo-browser-dates {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+}
+.photo-browser-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+.photo-browser-filters > div {
+  flex: 1 1 100%;
+}
+.photo-browser-filters .inline {
+  margin: 0.5rem 0.75rem 0 0;
+}
+.photo-browser-select {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.photo-browser-select select {
+  max-width: 100%;
+}
+.photo-browser-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
 }
 .photo-title {
   font-size: 1rem;
@@ -3632,7 +3708,7 @@ button.today-sheet-title {
   flex: 1 4 3rem;
   min-width: 2.5rem;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 0.2rem;
   margin: 0 0.15rem;
 }
@@ -3645,7 +3721,8 @@ button.today-sheet-title {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0.45rem;
+  top: 50%;
+  transform: translateY(-50%);
   height: 3px;
   border-radius: 2px;
   background: linear-gradient(90deg, var(--border), color-mix(in srgb, #2da44e 60%, var(--border)));
@@ -3654,7 +3731,6 @@ button.today-sheet-title {
   flex: 0 0 auto;
   font-size: 0.95rem;
   line-height: 1;
-  padding-bottom: 0.1rem;
 }
 .challenge-track-icon {
   position: absolute;
@@ -3753,6 +3829,100 @@ button.today-sheet-title {
 }
 .challenge-card.ended {
   opacity: 0.85;
+}
+.card-races {
+  display: grid;
+  gap: var(--tile-gap, 1rem);
+  min-width: 0;
+  margin-bottom: var(--tile-gap, 1rem);
+}
+.card-race-form, .card-race-stage-editor, .card-race-detail {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.card-race-field {
+  display: grid;
+  gap: 0.25rem;
+}
+.card-race-field select {
+  max-width: 100%;
+}
+.card-races button.chip-toggle {
+  background: var(--surface);
+}
+.card-races button.chip-toggle.on {
+  background: var(--highlight-bg);
+}
+.card-race-person {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: #1f6feb;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: bold;
+}
+.card-race-map {
+  position: relative;
+  width: 100%;
+  max-width: 36rem;
+  margin: 0 auto;
+}
+.card-race-map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.card-race-line {
+  stroke: var(--border);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.card-race-line.complete {
+  stroke-width: 3;
+}
+.card-race-endpoint {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 0.2rem 0.6rem;
+  white-space: nowrap;
+}
+.card-race-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.75rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.card-race-node-progress {
+  white-space: nowrap;
+}
+.card-race-node > strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card-race-stats {
+  margin: 0;
+  padding-left: 1.25rem;
 }
 .challenge-form,
 .challenge-new {
@@ -4042,7 +4212,19 @@ button.today-sheet-title {
   gap: 0.8rem;
 }
 .balance-board .logic-cell.given {
+  position: relative;
   background: var(--bg);
+}
+.balance-board .logic-cell.given:disabled {
+  opacity: 1;
+}
+.balance-fixed {
+  position: absolute;
+  top: 0.05rem;
+  right: 0.1rem;
+  color: var(--text);
+  font-size: 0.6rem;
+  line-height: 1;
 }
 .balance-mark {
   display: grid;

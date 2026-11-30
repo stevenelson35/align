@@ -50,7 +50,7 @@ const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms 
 
 const RULES: Record<LogicGameId, string> = {
   trail: 'Draw one path from 1 that passes every number in order and fills every square. Drag from 1 (or tap the next square); drag back, or tap an earlier square, to undo.',
-  balance: 'Fill every square with one of two colors (tap to change). Each row and column has three of each; never three of one side by side; = means the two squares match, × means they differ.',
+  balance: 'Fill every square with one of two colors (tap to change). Locked squares are fixed clues. Each row and column has three of each; never three of one side by side; = means the two squares match, × means they differ.',
   stars: 'Put one ★ in every row, every column and every colored area. Stars can’t touch, not even corner to corner. Tap once for × (a note), twice for ★.',
   combine: 'Swipe a square onto a neighbor with the same number (or tap one, then the other): they become one square holding the sum. Combine them all into one. Bigger grids are harder.',
   blocks: 'Cut the grid into rectangles. Each rectangle holds exactly one number, and the number is how many squares it covers. Tap two corners to make one; tap a rectangle to remove it.',
@@ -244,7 +244,7 @@ export function LogicGame({ id, daily = false, onBack }: { id: LogicGameId; dail
         ) : !started ? (
           <div className="logic-start">
             <GameExample id={id} className="game-example-start" />
-            <p className="small muted">{readDailyStart(app.uid, id, scoreSeed) ? 'You started this one earlier: the clock carries on from then.' : 'The board shows and the clock starts when you tap Start. One go a day: Start over clears the board, not the clock.'}</p>
+            <p className="small muted">{readDailyStart(app.uid, id, scoreSeed) ? 'You started this one earlier: the clock carries on from then.' : 'The board shows and the clock starts when you tap Start. One go a day: clearing the board does not reset the clock.'}</p>
             <button type="button" onClick={start}>
               <Icon name="play" /> Start
             </button>
@@ -268,7 +268,7 @@ export function LogicGame({ id, daily = false, onBack }: { id: LogicGameId; dail
               finishedActions
             ) : (
               <button type="button" className="secondary small" onClick={clearBoard}>
-                Start over{practice === null ? ' (the clock keeps going)' : ''}
+                {id === 'balance' || id === 'stars' || id === 'blocks' ? 'Clear board' : 'Start over'}{practice === null ? ' (the clock keeps going)' : ''}
               </button>
             )}
           </>
@@ -393,9 +393,12 @@ function BalanceBoard({ seed, onSolved, done, ref, colors }: BoardProps & { colo
           type="button"
           className={`logic-cell${p.given[i] !== undefined ? ' given' : ''}${bad.has(i) ? ' bad' : ''}`}
           onClick={() => tap(i)}
-          aria-label={v === null ? 'Empty' : `Color ${v + 1}`}
+          disabled={done || p.given[i] !== undefined}
+          aria-label={`${v === null ? 'Empty' : `Color ${v + 1}`}${p.given[i] !== undefined ? ', fixed clue' : ''}`}
+          title={p.given[i] !== undefined ? 'Fixed clue: this square cannot be changed' : undefined}
         >
           {v !== null && <span className="balance-mark" style={{ backgroundColor: colors[v] }} aria-hidden="true">{v + 1}</span>}
+          {p.given[i] !== undefined && <span className="balance-fixed"><Icon name="lock" /></span>}
         </button>
       ))}
       {p.edges.map((e) => {

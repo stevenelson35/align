@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { addTaskNow, recordCard, resetCards } from '../../firebase/db'
+import { recordRaceAnswer, useCardRaces } from '../../firebase/cardRaces'
 import { useApp, useData } from '../../hooks/useApp'
 import type { List, Task } from '../../types'
 import { choicesFor, parseCards, resultFor, STUDY_MODES, studyOrder, type Card, type StudyMode } from '../../utils/flashcards'
@@ -59,6 +60,7 @@ const clock = (ms: number) => {
  */
 export function CardsView({ list }: { list: List }) {
   const app = useApp()
+  const races = useCardRaces(app.uid, app.canPlay)
   const { listItems } = useData()
   const editable = app.canEdit(list)
   const cards = listItems.filter((t) => t.listId === list.id).sort((a, b) => added(a) - added(b) || a.title.localeCompare(b.title))
@@ -117,6 +119,8 @@ export function CardsView({ list }: { list: List }) {
   const [choicesAlways, setChoicesAlways] = useStoredFlag(`align-cards-choices-${list.id}`, false)
   const [choicesOpen, setChoicesOpen] = useState(false)
   const [picked, setPicked] = useState<{ choice: string; right: boolean } | null>(null)
+  const [savingRace, setSavingRace] = useState(false)
+  const [raceFailed, setRaceFailed] = useState(false)
   // Play time this round earned (shown in the round's summary).
   const [earned, setEarned] = useState<number | null>(null)
 
@@ -146,9 +150,27 @@ export function CardsView({ list }: { list: List }) {
     }, 700)
   }
 
-  function answer(card: Task, gotIt: boolean, pickedRight = false) {
-    if (!session) return
-    if (app.canPlay) recordCard(card.id, app.uid, resultFor(card, app.uid), gotIt, pickedRight).catch(fail)
+  async function answer(card: Task, gotIt: boolean, pickedRight = false, skipRace = false) {
+    if (!session || savingRace) return
+    const relevant = pickedRight && races.races.some((race) => race.status === 'active' && race.cardIds.includes(card.id))
+    if (app.canPlay && relevant && races.online && !skipRace) {
+      setSavingRace(true)
+      setError(null)
+      try {
+        await recordRaceAnswer(app.uid, card.id, races.races)
+      } catch (error) {
+        setRaceFailed(true)
+        setError(`Challenge progress could not be saved. Try Next again, or continue without challenge credit. ${error instanceof Error ? error.message : String(error)}`)
+        setSavingRace(false)
+        return
+      }
+      setSavingRace(false)
+    }
+    if (app.canPlay) {
+      void recordCard(card.id, app.uid, resultFor(card, app.uid), gotIt, pickedRight).catch(fail)
+      if (pickedRight && !skipRace && (races.error || !races.online)) setError('Challenge progress could not be checked. Repeat this card online to count it in a map challenge.')
+    }
+    setRaceFailed(false)
     setRevealed(false)
     setChoicesOpen(false)
     setPicked(null)
@@ -233,6 +255,7 @@ export function CardsView({ list }: { list: List }) {
 
       <div className="day-section">
         <SectionHeader icon="todo" title="Study" count={`${known}/${cards.length} known`} help="cards" />
+        {app.canPlay && (races.loading || !races.online) && <p className="muted small">Flashcard map progress needs an online connection. You can still study offline, but repeat correct answers online to count them in a map challenge.</p>}
         {!session && !shuffling && (
           <div className="row wrap">
             <select value={mode} onChange={(e) => setMode(e.target.value as StudyMode)} aria-label="How to study">
@@ -319,9 +342,10 @@ export function CardsView({ list }: { list: List }) {
                 {picked ? (
                   <div className="row flash-answer">
                     <span className={picked.right ? 'flash-right' : 'flash-wrong'}>{picked.right ? '✓ Right!' : 'Not quite'}</span>
-                    <button type="button" className="small" onClick={() => answer(current, picked.right, picked.right)}>
-                      Next
+                    <button type="button" className="small" disabled={savingRace} onClick={() => void answer(current, picked.right, picked.right)}>
+                      {savingRace ? 'Saving…' : 'Next'}
                     </button>
+                    {raceFailed && <button type="button" className="secondary small" disabled={savingRace} onClick={() => void answer(current, picked.right, picked.right, true)}>Continue without challenge credit</button>}
                   </div>
                 ) : (
                   <div className="row flash-answer">
@@ -331,12 +355,12 @@ export function CardsView({ list }: { list: List }) {
                       onClick={(e) => {
                         const r = e.currentTarget.getBoundingClientRect()
                         celebrate({ done: 0, total: 0, x: r.left + r.width / 2, y: r.top + r.height / 2, small: { run: run + 1 } })
-                        answer(current, true)
+                        void answer(current, true)
                       }}
                     >
                       <Icon name="check" /> Got it
                     </button>
-                    <button type="button" className="secondary small" onClick={() => answer(current, false)}>
+                    <button type="button" className="secondary small" onClick={() => void answer(current, false)}>
                       <Icon name="close" /> Not yet
                     </button>
                   </div>
@@ -348,11 +372,11 @@ export function CardsView({ list }: { list: List }) {
             </div>
             <div className="row">
               {!inChallenge && (
-                <button type="button" className="link small" onClick={() => setSession({ ...session, at: session.at + 1 })}>
+                <button type="button" className="link small" disabled={savingRace} onClick={() => setSession({ ...session, at: session.at + 1 })}>
                   Skip
                 </button>
               )}
-              <button type="button" className="link small" onClick={() => setSession(null)}>
+              <button type="button" className="link small" disabled={savingRace} onClick={() => setSession(null)}>
                 Stop
               </button>
             </div>

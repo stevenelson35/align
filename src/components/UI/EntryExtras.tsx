@@ -102,6 +102,7 @@ export function EntryPanel({
   customIcon,
   onEdit,
   onClose,
+  closeLabel,
   facts,
   children,
 }: {
@@ -110,6 +111,7 @@ export function EntryPanel({
   customIcon?: string
   onEdit?: () => void
   onClose: () => void
+  closeLabel?: string
   facts?: ReactNode
   children?: ReactNode
 }) {
@@ -122,8 +124,8 @@ export function EntryPanel({
             <Icon name="edit" /> Edit
           </button>
         )}
-        <button type="button" className="link" onClick={onClose} aria-label="Close">
-          ✕
+        <button type="button" className={closeLabel ? 'small' : 'link'} onClick={onClose} aria-label={closeLabel ?? 'Close'}>
+          {closeLabel ? <><Icon name="back" /> {closeLabel}</> : '✕'}
         </button>
       </header>
       <h2 className="entry-title"><ItemIcon value={customIcon} /> {title}</h2>

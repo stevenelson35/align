@@ -18,6 +18,7 @@ const REQUIRED = [
   '.library-pages', '.library-section', '.library-rows', '.library-pin',
   // Rows and sections everywhere
   '.entry-row', '.entry-line', '.entry-detail', '.section-header', '.section-icon', '.day-section', '.badge.color-family',
+  '.sidebar.open', '.sidebar-backdrop', '.challenge-track-line',
   // Gift lists
   '.gift-tools', '.gift-rank', '.gift-state', '.gift-pool', '.gift-arrange', '.gift-shopping-panel', '.gift-plan-note', '.shared-wishes',
   // Periodic table
@@ -27,7 +28,9 @@ const REQUIRED = [
   // Languages
   '.language-card', '.phrase-answer', '.hear',
   // Games
-  '.game-invitations-list', '.game-invitation-row', '.balance-colors', '.daily-chip.done',
+  '.game-invitations-list', '.game-invitation-row', '.balance-colors', '.balance-fixed', '.daily-chip.done',
+  '.photo-browser-image', '.photo-browser-timeline', '.photo-browser-filters',
+  '.card-race-map', '.card-race-node', '.card-race-line.complete',
 ]
 
 describe('the stylesheet', () => {

@@ -599,8 +599,8 @@ The chat panel runs a local, rule-based parser (`src/chat/parser.ts`, dates by `
 
 ### 10.3 Favorite photos (psort)
 psort's `publish-browse` puts the family's starred, non-private photos on Turbify for the blog's photo browser: web sizes at `https://www.itsallonesong.com/pics/browse/<size>/<id>-<size>.jpg` and `browse-manifest.json` (id, taken_at, people's names, event, top). psort's `.htaccess` lets the blog read the manifest, and lets Align read it too, but only for requests from Align. Align only reads it (`src/photos/favorites.ts`: fetched with `cache: 'no-cache'` so a new publish isn't hidden by a browser's guessed caching (Turbify sends only Last-Modified), kept for the session, and fetched again when Align comes back into view after an hour (`refreshFavoritesIfStale`, shared by every photo section); so newly published photos reach On this day the next time Align is opened or returned to):
-- **📷 Photos** (`#/photos`): a searchable grid (names, years, months, events; Top picks), a larger view, **Full size**, and **Text this photo** (sends the 2048px image link). It also links to the blog's photo browser.
-- **On this day** on the day view (`photosForDay`): favorites from the same date in earlier years ("6 years ago"); if none, **Near this day** (the nearest date within a week, wrapping at New Year); if still none, **From the archive** (3 picked at random, the same pick all day). Tap a picture and swipe or use Previous / Next to browse that strip. Hide lasts for the rest of the day (`useDailyFlag`). It doesn't show if the list can't be reached.
+- **📷 Photos** (`#/photos`): a searchable grid (names, years, months, events; Top picks), a larger view, **Full size**, and **Text this photo** (sends the 2048px image link). Photo browser (`#/photos/browse`) shows the same favorites in time order, with filters for people (including exact match), top picks, nested events and tags; navigation, swipe, keyboard arrows and a date-scaled timeline.
+- **On this day** on the day view (`photosForDay`): favorites from the same date in earlier years ("6 years ago"); if none, **Near this day** (the nearest date within a week, wrapping at New Year); if still none, **From the archive** (3 picked at random, the same pick all day). Tap a picture and swipe or use Previous / Next to browse that strip. All opens the grid and Browse opens the photo browser. Hide lasts for the rest of the day (`useDailyFlag`). It doesn't show if the list can't be reached.
 - **From favorites** next to Upload in the blog composer (the 2048px copy; the blog's Action downloads it like a Cloudinary upload; alt text starts as the caption) and in every note/link/picture box (goal entries, voting items; the 1024px copy).
 - Dev servers (localhost) aren't allowed to read the manifest, so browser tests serve a copy with `page.route`.
 
@@ -687,6 +687,29 @@ firestore.rules, firestore.indexes.json
 - **Verify a web deploy:** fetch https://align.itsallonesong.com/, read the `assets/index-*.js` name, and grep that bundle for a string from the latest change.
 
 ## 13. Status & Handoff
+
+### Flashcard map challenges
+- Challenges now include staged flashcard maps: one to three Everyone-visible sets per stage; any choice leads to the
+  next stage. Each set's card IDs are snapshotted at creation. A correct multiple-choice answer after creation is
+  recorded once per player and card in `cardRaces/{id}/progress/{uid}` with server time. The earliest complete route
+  determines the winner, and other players can continue; past races remain visible.
+- Today and Challenges show a compact progress track and an expandable map, player toggles, clickable sets, and
+  counts plus the fewest cards remaining on a route. Races need an online connection; missing/deleted cards or lost
+  access are reported. Only fully answered sets with two distinct answers are offered.
+- **Deploy Firestore rules before the web app.** The rules and their tests include race privacy, immutable first
+  answers and server timestamps.
+
+### Photo browser and game boards
+- Photos and Today's Archive Pics open a native Align browser using the existing published favorites; the blog's
+  publishing and page are unchanged. Browse by people, top picks, events, tags and the timeline.
+- Balance, Star Fields and Blocks label their existing board reset Clear board; the daily clock and hints persist.
+  Balance fixed clues have a lock marker and accessible label; editable squares still cycle through both colors.
+- Web deployment is needed; no rules changes.
+
+### Menu, challenge track and gift navigation
+- On wide screens ☰ opens the sidebar over the page, closed by default; phones still open the Library. Challenge
+  tracks center the line between stacked icons, and gift details have a labeled Back to list button. Web deployment
+  is needed for these changes.
 
 ### Daily games on shared devices
 - Timed daily puzzles keep their device-side starts, hints and completion flags per account. Old unowned device flags
