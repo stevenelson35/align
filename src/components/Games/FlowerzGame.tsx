@@ -56,57 +56,51 @@ export function FlowerzGame() {
 
   return (
     <section className="flowerz-game">
-      <div className="flowerz-header">
-        <h2>Flowerz</h2>
+      <h2>Flowerz</h2>
+
+      <div className="flowerz-info-compact">
+        <span className="stat-label">Level {game.level}</span>
+        <span className="stat-label">Score {game.score}</span>
+        <span className="stat-label">{game.queued}/{totalInQueue}</span>
       </div>
 
-      <div className="flowerz-container">
-        <div className="flowerz-info-compact">
-          <div className="stat-row">
-            <span className="stat-label">Level {game.level}</span>
-            <span className="stat-label">Score {game.score}</span>
-            <span className="stat-label">{game.queued}/{totalInQueue}</span>
-          </div>
-        </div>
+      <div className="flowerz-next-compact">
+        {nextFlower ? (
+          <>
+            <div className="next-label">Next</div>
+            <div className="next-flower">
+              <FlowerzArt color={nextFlower} />
+            </div>
+            <div className="next-count">{queueRemaining}</div>
+          </>
+        ) : (
+          <div className="next-label">Queue empty</div>
+        )}
+      </div>
 
-        <div className="flowerz-next-compact">
-          {nextFlower ? (
-            <>
-              <div className="next-label">Next</div>
-              <div className="next-flower">
-                <FlowerzArt color={nextFlower} />
-              </div>
-              <div className="next-count">{queueRemaining}</div>
-            </>
-          ) : (
-            <div className="next-label">Queue empty</div>
-          )}
-        </div>
+      <div className="flowerz-board" aria-label="Match-3 garden">
+        {game.cells.map((flower, i) => (
+          <button
+            key={i}
+            type="button"
+            className={`flowerz-cell ${!flower ? 'empty' : ''}`}
+            aria-label={`Row ${Math.floor(i / FLOWERZ_SIZE) + 1}, column ${i % FLOWERZ_SIZE + 1}: ${flower ? `${flower} flower` : 'empty'}`}
+            onClick={() => click(i)}
+            disabled={game.over || !game.levelStarted}
+          >
+            {flower && <FlowerzArt color={flower} />}
+          </button>
+        ))}
+      </div>
 
-        <div className="flowerz-board" aria-label="Match-3 garden">
-          {game.cells.map((flower, i) => (
-            <button
-              key={i}
-              type="button"
-              className={`flowerz-cell ${!flower ? 'empty' : ''}`}
-              aria-label={`Row ${Math.floor(i / FLOWERZ_SIZE) + 1}, column ${i % FLOWERZ_SIZE + 1}: ${flower ? `${flower} flower` : 'empty'}`}
-              onClick={() => click(i)}
-              disabled={game.over || !game.levelStarted}
-            >
-              {flower && <FlowerzArt color={flower} />}
-            </button>
-          ))}
-        </div>
-
-        <div className="flowerz-buttons">
-          {!game.levelStarted ? (
-            <button type="button" className="flowerz-btn-primary" onClick={() => setGame({ ...game, levelStarted: true })}>Start Level</button>
-          ) : game.over ? (
-            <button type="button" className="flowerz-btn-primary" onClick={startNextLevel}>Next Level</button>
-          ) : (
-            <button type="button" className="flowerz-btn-secondary" onClick={restart}>New Game</button>
-          )}
-        </div>
+      <div className="flowerz-buttons">
+        {!game.levelStarted ? (
+          <button type="button" className="flowerz-btn-primary" onClick={() => setGame({ ...game, levelStarted: true })}>Start Level</button>
+        ) : game.over ? (
+          <button type="button" className="flowerz-btn-primary" onClick={startNextLevel}>Next Level</button>
+        ) : (
+          <button type="button" className="flowerz-btn-secondary" onClick={restart}>New Game</button>
+        )}
       </div>
 
       {showLevelComplete && (

@@ -1,4 +1,4 @@
-export const FLOWERZ_SIZE = 6
+export const FLOWERZ_SIZE = 7
 export const FLOWERZ_COLORS = ['blue', 'red', 'yellow', 'purple', 'pink', 'orange', 'green'] as const
 export type FlowerzColor = typeof FLOWERZ_COLORS[number]
 export type FlowerzCell = FlowerzColor | null
