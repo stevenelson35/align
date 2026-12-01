@@ -110,9 +110,9 @@ function NextPiecePreview({ nextPiece }: { nextPiece: string }) {
     <div className="tetris-preview">
       <div className="tetris-preview-label">Next</div>
       <div className="tetris-preview-grid" style={{ gridTemplateColumns: `repeat(${Math.max(...shape.map(r => r.length))}, minmax(0, 1fr))` }}>
-        {shape.flatMap((row, y) => row.map((cell, x) => (
-          <div key={`${y}-${x}`} className={`tetris-preview-cell ${cell ? `filled color-${colors[nextPiece]}` : ''}`} />
-        )))}
+        {shape.flatMap((row, y) => row.map((cell, x) => cell ? (
+          <div key={`${y}-${x}`} className={`tetris-preview-cell filled color-${colors[nextPiece]}`} />
+        ) : null))}
       </div>
     </div>
   )
@@ -215,6 +215,17 @@ export function TetrisGame() {
               >
                 <span>↺</span>
               </button>
+              <div className="tetris-btn-empty"></div>
+              <div className="tetris-btn-empty"></div>
+              <button
+                type="button"
+                className="tetris-btn tetris-btn-rotate-cw"
+                onClick={() => setGame(s => rotatePiece(s, true))}
+                disabled={game.gameOver}
+                title="Rotate CW (X or ↑)"
+              >
+                <span>↻</span>
+              </button>
               <button
                 type="button"
                 className="tetris-btn tetris-btn-left"
@@ -242,15 +253,7 @@ export function TetrisGame() {
               >
                 <Icon name="chevron-right" />
               </button>
-              <button
-                type="button"
-                className="tetris-btn tetris-btn-rotate-cw"
-                onClick={() => setGame(s => rotatePiece(s, true))}
-                disabled={game.gameOver}
-                title="Rotate CW (X or ↑)"
-              >
-                <span>↻</span>
-              </button>
+              <div className="tetris-btn-empty"></div>
             </div>
           </>
         )}
