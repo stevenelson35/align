@@ -62,14 +62,14 @@ export function FlowersGame() {
   }
 
   return (
-    <section className="games-view flowers">
-      <header className="view-header">
+    <section className="flowers-game">
+      <div className="flowers-header">
         <h2>Flowers</h2>
-        <div className="view-nav">
+        <div className="flowers-nav">
           <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
           <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
         </div>
-      </header>
+      </div>
       <details className="game-help"><summary>How to play</summary><p>Move a flower to any empty square. Line up five or more of one color across, down or diagonally. Each flower picked is worth one point. If your move doesn’t make a line, the three flowers shown as Next grow in empty squares. A line made by new flowers is picked too.</p></details>
       <div className="flowers-info">
         <strong>Score: {game.score}</strong>

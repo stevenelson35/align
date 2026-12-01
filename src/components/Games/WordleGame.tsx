@@ -379,10 +379,6 @@ export function WordleGame({ challenge, day, daily = false }: { challenge?: Game
               : challenge.from === app.uid ? 'Your live challenge' : `Challenge from ${app.household.members[challenge.from]?.displayName ?? 'a family member'}`
             : 'Today’s word, the same for everyone.'}
         </span>
-        <div className="view-nav">
-          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
-          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
-        </div>
       </header>
 
       {loading && <p className="muted">Opening Wordle…</p>}

@@ -195,10 +195,6 @@ export function LogicGame({ id, daily = false }: { id: LogicGameId; daily?: bool
         </h2>
         <HelpTip topic={id} label={game.name} />
         <span className="muted small">{practice !== null ? 'A practice puzzle (not on today’s results).' : 'Today’s puzzle, the same for everyone.'}</span>
-        <div className="view-nav">
-          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
-          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
-        </div>
       </header>
       <article className="game-card card">
         <p className="small muted logic-rules">{RULES[id]}</p>

@@ -143,10 +143,6 @@ export function TowerOfHanoiGame({ challenge, onSolved }: { challenge?: GameChal
       <header className="view-header">
         <h2><Icon name="sparkle" /> Tower of Hanoi</h2>
         <span className="muted small">{challenge ? `Challenge from ${app.household.members[challenge.from]?.displayName ?? 'a family member'}` : 'Move the whole tower to the right rod.'}</span>
-        <div className="view-nav">
-          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
-          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
-        </div>
       </header>
       <article className="game-card card hanoi-game">
         <p className="muted small">Move one disk at a time. A larger disk may never sit on a smaller one.</p>

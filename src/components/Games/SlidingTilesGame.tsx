@@ -151,10 +151,6 @@ export function SlidingTilesGame({ challenge, onSolved }: { challenge?: GameChal
       <header className="view-header">
         <h2><Icon name="sparkle" /> Picture Slider</h2>
         <span className="muted small">{challenge ? `Challenge from ${app.household.members[challenge.from]?.displayName ?? 'a family member'}` : 'Rebuild a family photo by sliding the tiles.'}</span>
-        <div className="view-nav">
-          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
-          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
-        </div>
       </header>
       <article className="game-card card sliding-game">
         <div className="row wrap">

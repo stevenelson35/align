@@ -484,11 +484,6 @@ input.narrow {
   margin: 0;
 }
 
-.view-nav {
-  display: flex;
-  gap: 0.5rem;
-}
-
 /* ---- Tasks ---- */
 
 .filters {
@@ -4359,6 +4354,10 @@ button.today-sheet-title {
   align-items: center;
   gap: 0.2rem;
   white-space: nowrap;
+}
+.daily-bar-row > button.daily-next {
+  font-weight: bold;
+  box-shadow: 0 2px 8px rgba(0, 128, 0, 0.3);
 }
 .daily-bar-title {
   flex: 1;

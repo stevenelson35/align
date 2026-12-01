@@ -127,10 +127,11 @@ export function canPlaceFlower(cells: FlowerzCell[], index: number): boolean {
 /** Start the next level after current level is complete. */
 export function nextLevel(game: FlowerzGame, random: Random = Math.random): FlowerzGame {
   const nextLevelNum = game.level + 1
-  const cells: FlowerzCell[] = Array(FLOWERZ_SIZE * FLOWERZ_SIZE).fill(null)
+  // Start with the existing board (flowers that weren't cleared)
+  const cells = [...game.cells]
   const { colors } = levelConfig(nextLevelNum)
   
-  // Randomly place 5 initial flowers to avoid immediate matches.
+  // Add 5 new initial flowers to the now-current board
   let placed = 0
   while (placed < 5) {
     const idx = Math.floor(random() * cells.length)

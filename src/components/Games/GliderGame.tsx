@@ -118,10 +118,6 @@ export function GliderGame() {
           <Icon name="sparkle" /> Glider
         </h2>
         <span className="grow" />
-        <div className="view-nav">
-          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
-          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
-        </div>
       </header>
       <div className="row glider-status">
         <span className={`glider-time${shownLeft < 15 ? ' low' : ''}`}>

@@ -25,7 +25,7 @@ export function DailyBar({ current }: { current: GameId }) {
         <span className="daily-bar-title small">
           <strong>Daily</strong> {at + 1} of {count} · {DAILY_GAMES.filter((g) => done.has(g)).length} done
         </span>
-        <button type="button" className="secondary small" onClick={() => go(next)} aria-label={`Next: ${gameById(next)?.name}`}>
+        <button type="button" className="primary small daily-next" onClick={() => go(next)} aria-label={`Next: ${gameById(next)?.name}`}>
           {gameById(next)?.name} <Icon name="chevron-right" />
         </button>
       </div>
