@@ -93,6 +93,12 @@ export const GAMES = [
     description: 'Tap to keep the paper plane up between the cloud towers. Played with time you earn from flashcards and the periodic table.',
     scoreOrder: [],
   },
+  {
+    id: 'tetris',
+    name: 'Tetris',
+    description: 'Drop and rotate blocks to clear lines. Each level increases in speed. How high can you score?',
+    scoreOrder: [],
+  },
 ] as const satisfies readonly GameDefinition[]
 
 export type GameId = (typeof GAMES)[number]['id']
