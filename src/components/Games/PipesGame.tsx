@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { deletePipes, endPipes, savePipesMove, startPipes, usePipesGames, type PipesGame } from '../../firebase/pipes'
-import { isPlaced, linksOf, makePuzzle, runFlow, startFlow, stepFlow, flowDone, TILE_NAMES, wetLinks, type Board, type Flow, type Placed, type Port, type TileType } from '../../games/pipes'
+import { isPlaced, linksOf, makePuzzle, runFlow, soloScore, startFlow, stepFlow, flowDone, TILE_NAMES, wetLinks, type Board, type Flow, type Placed, type Port, type TileType } from '../../games/pipes'
 import { applyAction, ownerOf, scores, toBoard, winners, type Action } from '../../games/pipesTurns'
 import { useApp } from '../../hooks/useApp'
 
@@ -34,7 +34,7 @@ function PipeTile({ tile, wet, color = '#2b7bd8', size = 100 }: { tile: Placed; 
 
 function BoardView({ board, ports, flows, cellClick, cellTitle, mark }: {
   board: Board
-  ports: { port: Port; label: string; color: string }[]
+  ports: { port: Port; label: string; color: string; description?: string }[]
   flows: { flow: Flow; color: string }[]
   cellClick: (cell: number) => void
   cellTitle?: (cell: number) => string
@@ -49,7 +49,7 @@ function BoardView({ board, ports, flows, cellClick, cellTitle, mark }: {
             {isPlaced(c) && <PipeTile tile={c} wet={wetBy?.w} color={wetBy?.f.color} />}
             {c === 'rock' && <span aria-label="Rock">🪨</span>}
             {ports.filter((p) => p.port.cell === i).map((p) => (
-              <span key={p.port.side + p.label} className={`pipes-port side${p.port.side}`} style={{ background: p.color }}>{p.label}</span>
+              <span key={p.port.side + p.label} className={`pipes-port side${p.port.side}`} style={{ background: p.color }} aria-label={p.description}>{p.label}</span>
             ))}
           </button>
         )
@@ -70,7 +70,11 @@ function Hand({ tiles, sel, onSel, rot, color }: { tiles: TileType[]; sel: numbe
   )
 }
 
-const SPEEDS = [{ label: 'Relaxed', ms: 1600 }, { label: 'Normal', ms: 1000 }, { label: 'Fast', ms: 600 }]
+const SPEEDS = [
+  { label: 'Relaxed', ms: 1600, headStart: 30000 },
+  { label: 'Normal', ms: 1000, headStart: 20000 },
+  { label: 'Fast', ms: 600, headStart: 15000 },
+]
 
 function Solo() {
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e6))
@@ -81,51 +85,84 @@ function Solo() {
   const [rot, setRot] = useState(0)
   const [flow, setFlow] = useState<Flow | null>(null)
   const [speed, setSpeed] = useState(1)
+  const [startedAt, setStartedAt] = useState<number | null>(null)
+  const [lastBuiltAt, setLastBuiltAt] = useState<number | null>(null)
+  const [now, setNow] = useState(0)
   const boardRef = useRef<Board>({ size: puzzle.size, cells })
   useEffect(() => { boardRef.current = { size: puzzle.size, cells } }, [puzzle.size, cells])
 
   function reset(next: number) {
     const p = makePuzzle(next, 6)
-    setSeed(next); setCells(p.board.cells); setHand(p.hand); setSel(0); setRot(0); setFlow(null)
+    setSeed(next); setCells(p.board.cells); setHand(p.hand); setSel(0); setRot(0); setFlow(null); setStartedAt(null); setLastBuiltAt(null)
   }
-  const finished = flow && flowDone(flow)
+  const finished = !!flow && flowDone(flow)
   useEffect(() => {
-    if (!flow || flowDone(flow)) return
-    // The first tile gets a head start, then the water moves one tile per beat.
-    const t = setTimeout(() => setFlow((f) => (f ? stepFlow(boardRef.current, f, puzzle.goal) : f)), flow.steps === 0 ? SPEEDS[speed].ms * 3 : SPEEDS[speed].ms)
+    if (startedAt === null || finished) return
+    const timer = setInterval(() => setNow(Date.now()), 250)
+    return () => clearInterval(timer)
+  }, [startedAt, finished])
+  useEffect(() => {
+    if (!flow || flowDone(flow) || startedAt === null) return
+    const delay = flow.steps === 0 ? Math.max(0, startedAt + SPEEDS[speed].headStart - Date.now()) : SPEEDS[speed].ms
+    const t = setTimeout(() => {
+      setNow(Date.now())
+      setFlow((f) => (f ? stepFlow(boardRef.current, f, puzzle.goal) : f))
+    }, delay)
     return () => clearTimeout(t)
-  }, [flow, speed, puzzle.goal])
+  }, [flow, speed, puzzle.goal, startedAt])
 
   const wetCell = (i: number) => !!flow && [0, 1, 2, 3].some((s) => flow.entries[i * 4 + s] !== undefined)
   function click(i: number) {
+    if (!flow || finished) return
     const c = cells[i]
     if (wetCell(i) || i === puzzle.startCell) return
     if (isPlaced(c)) {
+      setLastBuiltAt(Date.now())
       setHand((h) => [...h, c.type]); setCells((cs) => cs.map((x, j) => (j === i ? null : x)))
     } else if (c === null && sel !== null && hand[sel]) {
       const t = hand[sel]
+      setLastBuiltAt(Date.now())
       setCells((cs) => cs.map((x, j) => (j === i ? { type: t, rot } : x)))
       setHand((h) => h.filter((_, j) => j !== sel))
       setSel(hand.length > 1 ? Math.min(sel, hand.length - 2) : null)
+      setRot(0)
     }
   }
-  const won = finished && flow.reached > 0
+  const won = finished && !!flow && flow.reached > 0
+  const countdown = startedAt === null ? 0 : Math.max(0, Math.ceil((startedAt + SPEEDS[speed].headStart - now) / 1000))
+  const score = won && flow && startedAt !== null ? soloScore({ size: puzzle.size, cells }, flow, (lastBuiltAt ?? now) - startedAt) : null
   return (
     <>
-      <p className="muted small">Place pipes so the water from the blue start reaches the green goal before it runs out of pipe. Tap a pipe you placed to take it back (until it is wet).</p>
-      <BoardView board={{ size: puzzle.size, cells }} ports={[{ port: puzzle.source, label: '💧', color: '#2b7bd8' }, { port: puzzle.goal, label: '🏁', color: '#2e9e5b' }]}
-        flows={flow ? [{ flow, color: '#2b7bd8' }] : []} cellClick={click} />
-      <Hand tiles={hand} sel={sel} onSel={(i) => setSel(i)} rot={rot} />
+      <p className="muted small">Start the race, then place pipes before the water reaches them. Tap a dry pipe to take it back. Get water to the goal to score.</p>
       <div className="row">
-        <button type="button" className="secondary" onClick={() => setRot((r) => (r + 1) % 4)} disabled={sel === null}>Rotate ⟳</button>
-        {!flow && <button type="button" onClick={() => setFlow(startFlow(boardRef.current, puzzle.source))}>Start the water</button>}
+        {!flow && <button type="button" onClick={() => {
+          const start = Date.now()
+          setNow(start); setStartedAt(start); setFlow(startFlow({ size: puzzle.size, cells }, puzzle.source))
+        }}>Start race</button>}
         <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} aria-label="Speed" disabled={!!flow}>
-          {SPEEDS.map((s, i) => <option key={s.label} value={i}>{s.label}</option>)}
+          {SPEEDS.map((s, i) => <option key={s.label} value={i}>{s.label} · {s.headStart / 1000}s head start</option>)}
         </select>
         <button type="button" className="secondary" onClick={() => reset(seed)}>Retry</button>
         <button type="button" className="secondary" onClick={() => reset(Math.floor(Math.random() * 1e6))}>New puzzle</button>
       </div>
-      {finished && <p className={won ? 'pipes-result win' : 'pipes-result'}>{won ? `🎉 Water reached the goal (${Math.round(flow.reached * 100)}% of it).` : 'The water ran out of pipe. Try again!'}</p>}
+      {!finished && <div className="pipes-race-status" role="timer">
+        {startedAt === null ? `Ready? ${SPEEDS[speed].headStart / 1000} seconds to build after starting.`
+          : countdown > 0 ? `Water starts moving in ${countdown}s — build now!` : 'Water is flowing!'}
+      </div>}
+      {finished && flow && (score
+        ? <div className="pipes-race-status pipes-result win" role="status">
+          <p>🎉 {score.total} points! {Math.round(flow.reached * 100)}% of the water reached the goal.</p>
+          <p className="small">Water: {score.water} · {score.tiles} wet tiles: {score.route} · {score.loops} loops: {score.loopBonus} · Build time: {score.time}</p>
+        </div>
+        : <div className="pipes-race-status pipes-result" role="status">The water ran out of pipe. No points unless it reaches the goal. Try again!</div>)}
+      <BoardView board={{ size: puzzle.size, cells }} ports={[
+        { port: puzzle.source, label: '💧', color: '#2b7bd8', description: 'Water source' },
+        { port: puzzle.goal, label: '🏁', color: '#2e9e5b', description: 'Goal' },
+      ]} flows={flow ? [{ flow, color: '#2b7bd8' }] : []} cellClick={click} />
+      <Hand tiles={hand} sel={sel} onSel={(i) => { if (i !== sel) setRot(0); setSel(i) }} rot={rot} />
+      <div className="row">
+        <button type="button" className="secondary" onClick={() => setRot((r) => (r + 1) % 4)} disabled={sel === null}>Rotate ⟳</button>
+      </div>
     </>
   )
 }
@@ -192,7 +229,7 @@ function Multi({ game, onBack }: { game: PipesGame; onBack: () => void }) {
   function act(a: Action) {
     const next = applyAction(game, app.uid, a)
     if (typeof next === 'string') { setErr(next); return }
-    setErr(null); setSel(null)
+    setErr(null); setSel(null); setRot(0)
     savePipesMove(game.id, next).catch((e) => setErr(e instanceof Error ? e.message : String(e)))
   }
   function click(cell: number) {
@@ -218,7 +255,7 @@ function Multi({ game, onBack }: { game: PipesGame; onBack: () => void }) {
         mark={(i) => (ownerOf(game.board[i]) === me ? 'mine' : '')} />
       {me >= 0 && (
         <>
-          <Hand tiles={game.hands[app.uid] ?? []} sel={sel} onSel={setSel} rot={rot} color={PLAYER_COLORS[me]} />
+          <Hand tiles={game.hands[app.uid] ?? []} sel={sel} onSel={(i) => { if (i !== sel) setRot(0); setSel(i) }} rot={rot} color={PLAYER_COLORS[me]} />
           <div className="row">
             <button type="button" className="secondary" disabled={sel === null} onClick={() => setRot((r) => (r + 1) % 4)}>Rotate ⟳</button>
             <button type="button" className="secondary" disabled={!mine || sel === null} onClick={() => sel !== null && act({ kind: 'exchange', hand: sel })}>Exchange with bag</button>

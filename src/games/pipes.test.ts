@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makePuzzle, runFlow, rotationFor, type Board, type Cell, type Placed } from './pipes'
+import { makePuzzle, runFlow, rotationFor, soloScore, startFlow, wetNetwork, type Board, type Cell, type Placed } from './pipes'
 
 const board = (size: number, put: Record<number, Placed | 'rock'>): Board => {
   const cells: Cell[] = Array(size * size).fill(null)
@@ -32,11 +32,40 @@ describe('pipes flow', () => {
     // Water west→east through a weave; its north-south link stays dry.
     const f = runFlow(board(3, { 0: p('weave', 0), 1: p('straight', 1), 2: p('straight', 1) }), { cell: 0, side: 3 }, goal)
     expect(f.reached).toBe(1)
-    expect(Object.keys(f.entries).map(Number).includes(0 * 4 + 0)).toBe(false)
+    expect(Object.keys(f.entries).map(Number).includes(0)).toBe(false)
   })
   it('finds the rotation that joins two sides', () => {
     expect(rotationFor('curve', 2, 3)).toBe(2)
     expect(rotationFor('straight', 0, 1)).toBeUndefined()
+  })
+})
+
+describe('pipes solo scoring', () => {
+  it('rewards water, wet route length and faster finishes, but not incomplete or lost runs', () => {
+    const b = board(3, { 0: p('straight', 1), 1: p('straight', 1), 2: p('straight', 1), 8: p('curve') })
+    const flow = runFlow(b, { cell: 0, side: 3 }, goal)
+    const fast = soloScore(b, flow, 20_000)
+    const slow = soloScore(b, flow, 30_000)
+    expect(fast).toMatchObject({ tiles: 3, loops: 0, water: 1000, route: 30, loopBonus: 0, time: 260, total: 1290 })
+    expect(slow.total).toBeLessThan(fast.total)
+    expect(soloScore(b, startFlow(b, { cell: 0, side: 3 }), 0).total).toBe(0)
+    const lost = runFlow(board(3, { 0: p('straight', 1) }), { cell: 0, side: 3 }, goal)
+    expect(soloScore(b, lost, 0).total).toBe(0)
+    const split = board(3, { 0: p('tee', 3), 1: p('straight', 1), 2: p('straight', 1) })
+    expect(soloScore(split, runFlow(split, { cell: 0, side: 3 }, goal), 20_000).water).toBe(500)
+  })
+
+  it('counts a connected wet loop, but not dry tiles or independent crossover pipes', () => {
+    const loop = board(3, {
+      0: p('tee', 1), 1: p('tee', 1), 2: p('straight', 1),
+      3: p('curve'), 4: p('curve', 3), 8: p('curve'),
+    })
+    const flow = runFlow(loop, { cell: 0, side: 3 }, goal)
+    expect(flow.reached).toBeGreaterThan(0)
+    expect(wetNetwork(loop, flow)).toEqual({ tiles: 5, loops: 1 })
+    expect(soloScore(loop, flow, 20_000).loopBonus).toBe(100)
+    const crossing = board(3, { 0: p('straight', 1), 1: p('weave'), 2: p('straight', 1) })
+    expect(wetNetwork(crossing, runFlow(crossing, { cell: 0, side: 3 }, goal))).toEqual({ tiles: 3, loops: 0 })
   })
 })
 

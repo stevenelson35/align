@@ -70,6 +70,12 @@ export const GAMES = [
     scoreOrder: [],
   },
   {
+    id: 'flowers',
+    name: 'Flowers',
+    description: 'Move flowers into lines of five before new flowers fill the garden.',
+    scoreOrder: [],
+  },
+  {
     id: 'pipes',
     name: 'Pipes',
     description: 'Place pipe tiles to route the water to the goal before it runs out, or take turns with family to steer your own water home.',

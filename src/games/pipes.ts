@@ -103,6 +103,63 @@ export function wetLinks(p: Placed, cell: number, flow: Flow): boolean[] {
   return TILE_LINKS[p.type].map((link) => link.some((s) => flow.entries[key(cell, (s + p.rot) % 4)] !== undefined))
 }
 
+/** Count cycles in the wet pipe network, keeping a crossover's separate pipes separate. */
+export function wetNetwork(board: Board, flow: Flow): { tiles: number; loops: number } {
+  const parents: number[] = []
+  const sides: Record<number, number> = {}
+  let tiles = 0
+  let loops = 0
+  const find = (n: number): number => {
+    while (parents[n] !== n) n = parents[n]
+    return n
+  }
+  const join = (a: number, b: number) => {
+    const rootA = find(a), rootB = find(b)
+    if (rootA === rootB) return false
+    parents[rootA] = rootB
+    return true
+  }
+  board.cells.forEach((tile, cell) => {
+    if (!isPlaced(tile)) return
+    const wet = wetLinks(tile, cell, flow)
+    if (!wet.some(Boolean)) return
+    tiles++
+    linksOf(tile).forEach((link, i) => {
+      if (!wet[i]) return
+      const node = parents.length
+      parents.push(node)
+      for (const side of link) {
+        const k = key(cell, side)
+        if (sides[k] !== undefined) join(node, sides[k])
+        else sides[k] = node
+      }
+    })
+  })
+  for (const [k, node] of Object.entries(sides)) {
+    const cell = Math.floor(Number(k) / 4), side = Number(k) % 4
+    const other = neighbor(board.size, cell, side)
+    if (other === null || other <= cell) continue
+    const otherKey = key(other, opposite(side))
+    if (sides[otherKey] === undefined) continue
+    if (flow.entries[Number(k)] === undefined && flow.entries[otherKey] === undefined) continue
+    if (!join(node, sides[otherKey])) loops++
+  }
+  return { tiles, loops }
+}
+
+/** Points are awarded only for a completed run that delivers water to the goal. */
+export function soloScore(board: Board, flow: Flow, elapsedMs: number) {
+  const { tiles, loops } = wetNetwork(board, flow)
+  const water = Math.round(flow.reached * 1000)
+  const route = tiles * 10
+  const loopBonus = loops * 100
+  const time = Math.max(0, 300 - Math.floor(Math.max(0, elapsedMs) / 1000) * 2)
+  return {
+    tiles, loops, water, route, loopBonus, time,
+    total: flowDone(flow) && flow.reached > 0 ? water + route + loopBonus + time : 0,
+  }
+}
+
 // ---- Solo puzzles ----
 
 export interface Puzzle {

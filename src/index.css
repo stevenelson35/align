@@ -7958,6 +7958,7 @@ a.entry-title .icon:last-child {
 /* Pipes */
 .pipes { --pipes-bg: var(--surface, #fff); grid-template-columns: minmax(0, 1fr); }
 .pipes .row { flex-wrap: wrap; }
+.pipes-race-status { position: sticky; top: var(--top-bar-h, 3.25rem); z-index: 4; padding: 6px 8px; border-radius: 6px; background: var(--surface, #fff); font-weight: 600; }
 .pipes-board { box-sizing: border-box; display: grid; gap: 2px; max-width: 480px; width: 100%; background: #cbd2db; padding: 2px; border-radius: 8px; touch-action: manipulation; }
 .pipes-cell { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 4px; background: var(--pipes-bg); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .pipes-cell.rock { background: #e9ecef; cursor: default; }
@@ -7976,6 +7977,19 @@ a.entry-title .icon:last-child {
 .pipes-scores li.turn { background: #fff7d6; }
 .pipes-result { font-weight: 600; }
 .pipes-result.win { color: #2e9e5b; }
+
+/* Flowers */
+.flowers { grid-template-columns: minmax(0, 1fr); }
+.flowers-info { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; }
+.flowers-next { display: flex; align-items: center; gap: 0.2rem; }
+.flowers-next svg { width: 1.65rem; height: 1.65rem; }
+.flowers-message { margin: 0; min-height: 1.5em; }
+.flowers-board { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; width: 100%; max-width: 480px; padding: 3px; box-sizing: border-box; border-radius: 8px; background: #8cae7c; }
+.flowers-cell { display: grid; place-items: center; min-width: 0; aspect-ratio: 1; padding: 1px; border: 0; border-radius: 3px; background: #eef7e7; }
+.flowers-cell.selected { box-shadow: inset 0 0 0 3px #8b43bc; }
+.flowers-cell svg { width: 100%; height: 100%; }
+.game-mini-picture.game-mini-flowers { grid-template-columns: repeat(3, 1fr); align-items: center; background: #eef7e7; }
+.game-mini-flowers svg { width: 100%; }
 
 /* Learning paths */
 .learn-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }

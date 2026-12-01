@@ -1,6 +1,7 @@
 import { isLogicGame } from '../../games/logic'
 import { GameExample } from './GameExample'
 import type { GameId } from '../../games/catalog'
+import { FlowerArt } from './FlowersGame'
 
 export function GameTile({
   id,
@@ -32,6 +33,10 @@ export function GameTile({
         ) : id === 'sliding-tiles' ? (
           <span className="game-mini-picture game-mini-slider" role="img" aria-label={`${name} preview`}>
             {Array.from({ length: 9 }, (_, i) => <span key={i} className={i === 8 ? 'empty' : 'number'}>{i === 8 ? '' : i + 1}</span>)}
+          </span>
+        ) : id === 'flowers' ? (
+          <span className="game-mini-picture game-mini-flowers" role="img" aria-label={`${name} preview`}>
+            <FlowerArt color="blue" /><FlowerArt color="red" /><FlowerArt color="yellow" />
           </span>
         ) : id === 'glider' ? (
           <span className="game-mini-picture game-mini-glider" role="img" aria-label={`${name} preview`}>
