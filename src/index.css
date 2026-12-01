@@ -6120,6 +6120,21 @@ input.ladder-sparks {
   grid-template-columns: repeat(3, 1fr);
   align-items: end;
 }
+.game-mini-tetris {
+  grid-template-columns: repeat(10, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: 1px;
+  background: #333;
+  padding: 2px;
+}
+.game-mini-tetris span {
+  background: #f0f0f0;
+  border-radius: 1px;
+}
+.game-mini-tetris span.tetris-block {
+  background: linear-gradient(135deg, #00e5ff 0%, #2196f3 100%);
+  box-shadow: inset 0 0 1px rgba(0, 0, 0, 0.3);
+}
 .game-mini-slider {
   grid-template-columns: repeat(3, 1fr);
   gap: 2px;

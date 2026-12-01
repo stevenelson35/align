@@ -60,6 +60,15 @@ export function GameTile({
             <span className="hanoi-mini-stack"><i /></span>
             <span className="hanoi-mini-stack" />
           </span>
+        ) : id === 'tetris' ? (
+          <span className="game-mini-picture game-mini-tetris" role="img" aria-label={`${name} preview`}>
+            {Array.from({ length: 50 }, (_, i) => {
+              const row = Math.floor(i / 10)
+              const col = i % 10
+              const isBlock = (row < 2 && col > 2 && col < 8) || (row === 2 && col > 3 && col < 7) || (row > 2)
+              return <span key={i} className={isBlock ? 'tetris-block' : ''} />
+            })}
+          </span>
         ) : (
           <span className={`game-mini-picture game-mini-${id}`} role="img" aria-label={`${name} preview`}>
             {Array.from({ length: 25 }, (_, i) => <span key={i} className={((i * 7 + 3) % 5 < 2) ? 'lit' : ''} />)}
