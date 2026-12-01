@@ -7984,7 +7984,7 @@ a.entry-title .icon:last-child {
 @media (prefers-reduced-motion: reduce) { .game-fireworks .burst { animation: none; } }
 .pipes { --pipes-bg: var(--surface, #fff); grid-template-columns: minmax(0, 1fr); }
 .pipes .row { flex-wrap: wrap; }
-.pipes-race-status { position: sticky; top: var(--top-bar-h, 3.25rem); z-index: 4; padding: 6px 8px; border-radius: 6px; background: var(--surface, #fff); font-weight: 600; }
+.pipes-race-status { position: sticky; top: var(--top-bar-h, 3.25rem); z-index: 4; padding: 6px 8px; border-radius: 6px; background: var(--surface, #fff); font-weight: 600; min-height: 1.5em; display: flex; align-items: center; }
 .pipes-board { box-sizing: border-box; display: grid; gap: 2px; width: min(100%, 480px, max(180px, calc(100dvh - 26rem))); background: #cbd2db; padding: 2px; border-radius: 8px; touch-action: manipulation; }
 .pipes-cell { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 4px; background: var(--pipes-bg); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .pipes-cell.rock { background: #e9ecef; cursor: default; }
@@ -8022,7 +8022,6 @@ a.entry-title .icon:last-child {
 .flowerz-game h2 { margin: 0; font-size: 1.3rem; }
 .flowerz-header { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 320px; gap: 0.5rem; }
 .flowerz-header h2 { margin: 0; font-size: 1.3rem; flex: 1; }
-.flowerz-nav { display: flex; gap: 0.5rem; }
 .flowerz-info-compact { display: flex; justify-content: center; gap: 1.2rem; font-size: 0.9rem; font-weight: 600; color: #6b2d9a; }
 .flowerz-next-compact { display: flex; align-items: center; justify-content: center; gap: 0.6rem; padding: 0.6rem 1rem; background: #f0d4ff; border-radius: 8px; min-height: 2.8rem; }
 .next-label { font-size: 0.8rem; font-weight: 600; color: #6b2d9a; }

@@ -174,12 +174,14 @@ function Solo() {
         {startedAt === null ? `Ready? ${SPEEDS[speed].headStart / 1000} seconds to build after starting.`
           : countdown > 0 ? `Water starts moving in ${countdown}s — build now!` : 'Water is flowing!'}
       </div>}
-      {finished && flow && (score
-        ? <div className="pipes-race-status pipes-result win" role="status">
-          <p>🎉 {score.total} points! {Math.round(flow.reached * 100)}% of the water reached the goal.</p>
-          <p className="small">Water: {score.water} · {score.tiles} wet tiles: {score.route} · {score.loops} loops: {score.loopBonus} · Build time: {score.time}</p>
-        </div>
-        : <div className="pipes-race-status pipes-result" role="status">The water ran out of pipe. No points unless it reaches the goal. Try again!</div>)}
+      {finished && flow && <div className="pipes-race-status" role="status">
+        {score
+          ? <div className="pipes-result win">
+            <p>🎉 {score.total} points! {Math.round(flow.reached * 100)}% of the water reached the goal.</p>
+            <p className="small">Water: {score.water} · {score.tiles} wet tiles: {score.route} · {score.loops} loops: {score.loopBonus} · Build time: {score.time}</p>
+          </div>
+          : <div className="pipes-result">The water ran out of pipe. No points unless it reaches the goal. Try again!</div>}
+      </div>}
       <BoardView board={{ size: puzzle.size, cells }} ports={[
         { port: puzzle.source, label: '💧', color: '#2b7bd8', description: 'Water source' },
         { port: puzzle.goal, label: '🏁', color: '#2e9e5b', description: 'Goal' },
@@ -311,7 +313,8 @@ function Multi({ game, onBack }: { game: PipesGame; onBack: () => void }) {
           <button type="button" className="secondary small" onClick={() => { void deletePipes(game.id); onBack() }}>Delete</button>
         </div>
       )}
-      {game.status === 'done' && <GameOutcome success={Math.max(...sc) > 0 && best.includes(app.uid)} title={Math.max(...sc) === 0 ? 'Game over' : best.includes(app.uid) ? 'You won!' : 'Game over'}>
+      {game.status === 'done' && <GameOutcome success={Math.max(...sc) > 0 && best.includes(app.uid)} title={Math.max(...sc) === 0 ? 'Game over' : best.includes(app.uid) ? 'You won!' : 'Game over'}
+        onRetry={onBack}>
         <p>{Math.max(...sc) === 0 ? 'No water reached a goal.' : `${best.map(name).join(' & ')} ${best.length > 1 ? 'tie' : 'won'} with ${Math.round(Math.max(...sc) * 100)}% delivered.`}</p>
       </GameOutcome>}
     </>

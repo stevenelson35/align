@@ -262,7 +262,10 @@ export function LogicGame({ id, daily = false }: { id: LogicGameId; daily?: bool
             {board}
             {error && <p className="error small">{error}</p>}
             {solvedMs !== null ? (
-              finishedActions
+              <>
+                <GameExample id={id} className="game-example-finished" />
+                {finishedActions}
+              </>
             ) : (
               <button type="button" className="secondary small" onClick={clearBoard}>
                 {id === 'balance' || id === 'stars' || id === 'blocks' ? 'Clear board' : 'Start over'}{practice === null ? ' (the clock keeps going)' : ''}

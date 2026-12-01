@@ -14,7 +14,7 @@ export function FamilyResults({ gameId, gameName, day, rows }: { gameId: string;
   const [opened, toggle] = useStoredSet('align-wordle-results-open')
   const [reminded, setReminded] = useState<Set<string>>(() => new Set())
   const [error, setError] = useState<string | null>(null)
-  const closed = opened.has('results-closed')
+  const closed = !opened.has('results-open')
   const waitingOpen = opened.has('waiting')
   const people = Object.entries(app.household.members).filter(([, m]) => (m.role === 'member' || m.role === 'viewer') && !m.bot)
   const playedIds = new Set(rows.map((r) => r.uid))
@@ -36,7 +36,7 @@ export function FamilyResults({ gameId, gameName, day, rows }: { gameId: string;
 
   return (
     <article className="card game-leaderboard wordle-day-results">
-      <button type="button" className="wordle-results-head" onClick={() => toggle('results-closed')} aria-expanded={!closed}>
+      <button type="button" className="wordle-results-head" onClick={() => toggle('results-open')} aria-expanded={!closed}>
         <h3>Today’s Results</h3>
         <span className="muted small">
           {rows.length} of {people.length} played

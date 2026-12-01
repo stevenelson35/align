@@ -390,7 +390,7 @@ export function WordleGame({ challenge, day, daily = false }: { challenge?: Game
           <div className="row">
             <div className="grow">
               <h3>{earlier ? 'Daily Wordle' : 'Today’s Wordle'}{dailyPreview ? ` · ${wordleDay(dailyPreview.date)}` : ''}</h3>
-              {daily && !dailyPreview?.complete && <GameExample id="wordle" className="game-example-wordle" />}
+              {daily && <GameExample id="wordle" className="game-example-wordle" />}
               {earlier && (
                 <p className="small">
                   An earlier day’s Wordle: the same word everyone had that day, so your result ranks with theirs.{' '}

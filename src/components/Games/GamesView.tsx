@@ -386,6 +386,7 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
           <div className="game-result">
             <p>{saved ? 'Result saved to the family leaderboard.' : saving ? 'Saving your result…' : 'Your puzzle is solved.'}</p>
             {error && <p className="error small">{error} <button type="button" className="link small" onClick={() => void saveResult(moves, elapsed, challengeId ? challenge ?? undefined : undefined)}>Try saving again</button></p>}
+            <GameExample id="lights-out" className="game-example-finished" />
             {challengeId ? <button type="button" className="secondary small" onClick={newPuzzle}>Back to games</button> : lightsAfter}
           </div>
         )}
