@@ -484,6 +484,11 @@ input.narrow {
   margin: 0;
 }
 
+.view-nav {
+  display: flex;
+  gap: 0.5rem;
+}
+
 /* ---- Tasks ---- */
 
 .filters {
@@ -8018,6 +8023,7 @@ a.entry-title .icon:last-child {
 .flowerz-game h2 { margin: 0; font-size: 1.3rem; }
 .flowerz-header { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 320px; gap: 0.5rem; }
 .flowerz-header h2 { margin: 0; font-size: 1.3rem; flex: 1; }
+.flowerz-nav { display: flex; gap: 0.5rem; }
 .flowerz-info-compact { display: flex; justify-content: center; gap: 1.2rem; font-size: 0.9rem; font-weight: 600; color: #6b2d9a; }
 .flowerz-next-compact { display: flex; align-items: center; justify-content: center; gap: 0.6rem; padding: 0.6rem 1rem; background: #f0d4ff; border-radius: 8px; min-height: 2.8rem; }
 .next-label { font-size: 0.8rem; font-weight: 600; color: #6b2d9a; }

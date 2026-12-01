@@ -244,30 +244,30 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
   if (redirecting) return <p className="muted">Opening your copy of this challenge…</p>
   if (!validChallenge) return <p className="muted">Opening Lights Out…</p>
   if (selectedGame === 'tower-of-hanoi') {
-    return <TowerOfHanoiGame challenge={challengeId ? challenge ?? undefined : undefined} onBack={() => app.navigate({ view: 'games' })} onSolved={() => setSolved(true)} />
+    return <TowerOfHanoiGame challenge={challengeId ? challenge ?? undefined : undefined} onSolved={() => setSolved(true)} />
   }
   if (selectedGame === 'sliding-tiles') {
-    return <SlidingTilesGame challenge={challengeId ? challenge ?? undefined : undefined} onBack={() => app.navigate({ view: 'games' })} onSolved={() => setSolved(true)} />
+    return <SlidingTilesGame challenge={challengeId ? challenge ?? undefined : undefined} onSolved={() => setSolved(true)} />
   }
-  if (selectedGame === 'hangman') return <HangmanGameView onBack={() => app.navigate({ view: 'games' })} />
+  if (selectedGame === 'hangman') return <HangmanGameView />
   if (selectedGame === 'pipes') return <PipesGameView />
-  if (selectedGame === 'flowers') return <FlowersGame onBack={() => app.navigate({ view: 'games' })} />
-  if (selectedGame === 'flowerz') return <FlowerzGame onBack={() => app.navigate({ view: 'games' })} />
-  if (selectedGame === 'glider') return <GliderGame onBack={() => app.navigate({ view: 'games' })} />
+  if (selectedGame === 'flowers') return <FlowersGame />
+  if (selectedGame === 'flowerz') return <FlowerzGame />
+  if (selectedGame === 'glider') return <GliderGame />
   // Today's daily games: the bar to step through them (not on a challenge).
   const dailyBar = daily && !challengeId && selectedGame && isDailyGame(selectedGame) ? <DailyBar current={selectedGame} /> : null
   if (selectedGame && isLogicGame(selectedGame))
     return (
       <>
         {dailyBar}
-        <LogicGame key={selectedGame} id={selectedGame} daily={daily} onBack={() => app.navigate({ view: 'games' })} />
+        <LogicGame key={selectedGame} id={selectedGame} daily={daily} />
       </>
     )
   if (selectedGame === 'wordle') {
     return (
       <>
         {dailyBar}
-        <WordleGame key={challengeId ?? `daily${day ?? ''}`} challenge={challengeId ? challenge ?? undefined : undefined} day={challengeId ? undefined : day} daily={daily} onBack={() => app.navigate({ view: 'games' })} />
+        <WordleGame key={challengeId ?? `daily${day ?? ''}`} challenge={challengeId ? challenge ?? undefined : undefined} day={challengeId ? undefined : day} daily={daily} />
       </>
     )
   }

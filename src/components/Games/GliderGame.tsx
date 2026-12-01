@@ -18,7 +18,7 @@ const SAVE_EVERY = 10
  * Glider (DESIGN.md §5.16): tap (or Space) to keep the paper plane up between the cloud towers. Flying uses your play
  * time, earned by learning; when it runs out, the game shows where to earn more.
  */
-export function GliderGame({ onBack }: { onBack: () => void }) {
+export function GliderGame() {
   const app = useApp()
   const play = usePlay(app.uid, app.canPlay)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -118,9 +118,10 @@ export function GliderGame({ onBack }: { onBack: () => void }) {
           <Icon name="sparkle" /> Glider
         </h2>
         <span className="grow" />
-        <button type="button" className="link small" onClick={onBack}>
-          All games
-        </button>
+        <div className="view-nav">
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
+        </div>
       </header>
       <div className="row glider-status">
         <span className={`glider-time${shownLeft < 15 ? ' low' : ''}`}>

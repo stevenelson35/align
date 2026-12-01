@@ -19,7 +19,7 @@ function Gallows({ misses }: { misses: number }) {
   )
 }
 
-export function HangmanGameView({ onBack }: { onBack?: () => void } = {}) {
+export function HangmanGameView() {
   const app = useApp()
   const { games, error, loading } = useHangmanGames(app.uid, app.isMember)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -48,7 +48,10 @@ export function HangmanGameView({ onBack }: { onBack?: () => void } = {}) {
     <section className="games-view hangman">
       <header className="view-header">
         <h2>Hangman</h2>
-        {onBack && <button type="button" className="secondary small" onClick={onBack}>← All games</button>}
+        <div className="view-nav">
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
+        </div>
       </header>
       <p className="muted small">One person picks a secret word and who plays. Players take turns guessing a letter; whoever fills in the last letter wins and can pick the next word.</p>
       <button type="button" onClick={() => setSetup([])}>New game</button>
@@ -131,7 +134,11 @@ function Play({ game, name, onBack, onNext }: { game: HangmanGame; name: (uid: s
     <section className="games-view hangman">
       <header className="view-header">
         <h2>Hangman</h2>
-        <button type="button" className="secondary small" onClick={onBack}>← All games</button>
+        <button type="button" className="secondary small" onClick={onBack}>← Back</button>
+        <div className="view-nav">
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
+        </div>
       </header>
       <Gallows misses={misses.length} />
       <p className="hangman-word" aria-label="The word">

@@ -9,7 +9,7 @@ import { Icon } from '../UI/Icon'
 
 const seconds = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`
 
-export function TowerOfHanoiGame({ challenge, onBack, onSolved }: { challenge?: GameChallenge; onBack: () => void; onSolved: () => void }) {
+export function TowerOfHanoiGame({ challenge, onSolved }: { challenge?: GameChallenge; onSolved: () => void }) {
   const app = useApp()
   const challengeDisks = isHanoiDiskCount(challenge?.payload?.diskCount) ? challenge.payload.diskCount : HANOI_DISKS
   const [disks, setDisks] = useState(challengeDisks)
@@ -109,7 +109,7 @@ export function TowerOfHanoiGame({ challenge, onBack, onSolved }: { challenge?: 
 
   function reset() {
     if (challenge && solved) {
-      onBack()
+      app.navigate({ view: 'games' })
       return
     }
     setBoard(newHanoiBoard(disks))
@@ -143,7 +143,10 @@ export function TowerOfHanoiGame({ challenge, onBack, onSolved }: { challenge?: 
       <header className="view-header">
         <h2><Icon name="sparkle" /> Tower of Hanoi</h2>
         <span className="muted small">{challenge ? `Challenge from ${app.household.members[challenge.from]?.displayName ?? 'a family member'}` : 'Move the whole tower to the right rod.'}</span>
-        <button type="button" className="secondary small" onClick={onBack}>Show All Games</button>
+        <div className="view-nav">
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
+        </div>
       </header>
       <article className="game-card card hanoi-game">
         <p className="muted small">Move one disk at a time. A larger disk may never sit on a smaller one.</p>

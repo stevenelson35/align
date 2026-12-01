@@ -67,7 +67,7 @@ export interface HintHandle {
  * each; the family results rank fewest hints first, then time. Finished: the next daily game, or a practice puzzle
  * (a new board, not on the results). Solving earns Glider play time once a day.
  */
-export function LogicGame({ id, daily = false, onBack }: { id: LogicGameId; daily?: boolean; onBack: () => void }) {
+export function LogicGame({ id, daily = false }: { id: LogicGameId; daily?: boolean }) {
   const app = useApp()
   const day = today()
   const game = gameById(id)!
@@ -195,9 +195,10 @@ export function LogicGame({ id, daily = false, onBack }: { id: LogicGameId; dail
         </h2>
         <HelpTip topic={id} label={game.name} />
         <span className="muted small">{practice !== null ? 'A practice puzzle (not on today’s results).' : 'Today’s puzzle, the same for everyone.'}</span>
-        <button type="button" className="secondary small" onClick={onBack}>
-          Show All Games
-        </button>
+        <div className="view-nav">
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
+        </div>
       </header>
       <article className="game-card card">
         <p className="small muted logic-rules">{RULES[id]}</p>

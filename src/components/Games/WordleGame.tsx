@@ -30,7 +30,7 @@ import { challengeNotification } from './wordleNotification'
 const seconds = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`
 
 /** day: play the daily Wordle of that date (one from the last week, opened from someone's result) instead of today's. */
-export function WordleGame({ challenge, day, daily = false, onBack }: { challenge?: GameChallenge; day?: string; /** Playing through the daily games: no Challenge someone. */ daily?: boolean; onBack: () => void }) {
+export function WordleGame({ challenge, day, daily = false }: { challenge?: GameChallenge; day?: string; /** Playing through the daily games: no Challenge someone. */ daily?: boolean }) {
   const app = useApp()
   const [game, setGame] = useState<WordleGameState | null>(null)
   // How many people were told when you finished today's Wordle (0: not this time).
@@ -379,7 +379,10 @@ export function WordleGame({ challenge, day, daily = false, onBack }: { challeng
               : challenge.from === app.uid ? 'Your live challenge' : `Challenge from ${app.household.members[challenge.from]?.displayName ?? 'a family member'}`
             : 'Today’s word, the same for everyone.'}
         </span>
-        <button type="button" className="secondary small" onClick={onBack}>Show All Games</button>
+        <div className="view-nav">
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
+        </div>
       </header>
 
       {loading && <p className="muted">Opening Wordle…</p>}
@@ -468,7 +471,7 @@ export function WordleGame({ challenge, day, daily = false, onBack }: { challeng
                   progress={activeChallengeProgress}
                   members={app.household.members}
                 />
-                <button type="button" className="secondary small" onClick={onBack}>Return to games</button>
+                <button type="button" className="secondary small" onClick={() => app.navigate({ view: 'games' })}>Return to games</button>
               </div>
             ) : (
             <>
@@ -608,7 +611,7 @@ export function WordleGame({ challenge, day, daily = false, onBack }: { challeng
                   </div>
                 )}
                 {challenge && (
-                  <button type="button" className="secondary small" onClick={onBack}>
+                  <button type="button" className="secondary small" onClick={() => app.navigate({ view: 'games' })}>
                     Return to games
                   </button>
                 )}

@@ -269,7 +269,14 @@ function Multi({ game, onBack }: { game: PipesGame; onBack: () => void }) {
   const best = winners(game)
   return (
     <>
-      <div className="row"><button type="button" className="secondary small" onClick={onBack}>← All games</button></div>
+      <div className="row">
+        <button type="button" className="secondary small" onClick={onBack}>← Pipes</button>
+        <span className="grow" />
+        <div className="view-nav">
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
+        </div>
+      </div>
       <ul className="pipes-scores">
         {game.players.map((p, i) => (
           <li key={p} className={game.turn === p && game.status === 'playing' ? 'turn' : ''} style={{ borderColor: PLAYER_COLORS[i] }}>
@@ -326,6 +333,10 @@ export function PipesGameView() {
       <header className="view-header">
         <h2>Pipes</h2>
         {mode === 'solo' && <button type="button" className="secondary small" onClick={() => setMode('lobby')}>← Pipes</button>}
+        <div className="view-nav">
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
+        </div>
       </header>
       {mode === 'solo' ? <Solo /> : open ? <Multi game={open} onBack={() => setOpenId(null)} /> : <Lobby onOpen={setOpenId} onSolo={() => setMode('solo')} />}
     </section>

@@ -15,7 +15,7 @@ const scoreSeed = (photoId: string, size: BoardSize) => `slide-${size}-${photoId
 const validPhotoId = (id: string) => /^[A-Za-z0-9_-]{1,100}$/.test(id)
 const seconds = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`
 
-export function SlidingTilesGame({ challenge, onBack, onSolved }: { challenge?: GameChallenge; onBack: () => void; onSolved: () => void }) {
+export function SlidingTilesGame({ challenge, onSolved }: { challenge?: GameChallenge; onSolved: () => void }) {
   const app = useApp()
   const { manifest, error: photoError } = useFavorites()
   const challengePhoto = challenge?.payload?.imageId
@@ -119,7 +119,7 @@ export function SlidingTilesGame({ challenge, onBack, onSolved }: { challenge?: 
 
   function replay() {
     if (challenge) {
-      onBack()
+      app.navigate({ view: 'games' })
       return
     }
     resetConfiguration()
@@ -151,7 +151,10 @@ export function SlidingTilesGame({ challenge, onBack, onSolved }: { challenge?: 
       <header className="view-header">
         <h2><Icon name="sparkle" /> Picture Slider</h2>
         <span className="muted small">{challenge ? `Challenge from ${app.household.members[challenge.from]?.displayName ?? 'a family member'}` : 'Rebuild a family photo by sliding the tiles.'}</span>
-        <button type="button" className="secondary small" onClick={onBack}>Show All Games</button>
+        <div className="view-nav">
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
+        </div>
       </header>
       <article className="game-card card sliding-game">
         <div className="row wrap">

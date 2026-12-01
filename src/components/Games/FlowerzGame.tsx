@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FLOWERZ_SIZE, newFlowerzGame, placeFlower, nextLevel, type FlowerzColor } from '../../games/flowerz'
+import { useApp } from '../../hooks/useApp'
 
 const FLOWERZ_COLORS: Record<FlowerzColor, { petal: string; center: string }> = {
   blue: { petal: '#0066ff', center: '#ffff00' },
@@ -23,7 +24,8 @@ function FlowerzArt({ color }: { color: FlowerzColor }) {
   )
 }
 
-export function FlowerzGame({ onBack }: { onBack?: () => void } = {}) {
+export function FlowerzGame() {
+  const app = useApp()
   const [game, setGame] = useState(newFlowerzGame)
   const [showLevelComplete, setShowLevelComplete] = useState(false)
 
@@ -58,7 +60,10 @@ export function FlowerzGame({ onBack }: { onBack?: () => void } = {}) {
     <section className="flowerz-game">
       <div className="flowerz-header">
         <h2>Flowerz</h2>
-        {onBack && <button type="button" className="secondary small" onClick={onBack}>← All games</button>}
+        <div className="flowerz-nav">
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'games' })}>Games</button>
+          <button type="button" className="primary small" onClick={() => app.navigate({ view: 'home' })}>Home</button>
+        </div>
       </div>
 
       <div className="flowerz-info-compact">
