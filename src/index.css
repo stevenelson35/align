@@ -8071,14 +8071,16 @@ a.entry-title .icon:last-child {
 
 /* Tetris */
 .tetris-game { grid-template-columns: minmax(0, 1fr); }
-.tetris-container { display: flex; flex-direction: column; align-items: center; gap: 1rem; max-width: 400px; margin: 0 auto; transform: scale(0.5); transform-origin: top center; }
-.tetris-start { text-align: center; }
+.tetris-container { display: flex; flex-direction: column; align-items: center; gap: 1rem; width: 100%; max-width: 320px; margin: 0 auto; }
+.tetris-start-menu { display: flex; flex-direction: column; align-items: center; gap: 1.2rem; padding: 2rem 1.5rem; text-align: center; }
+.tetris-menu-buttons { display: flex; gap: 0.8rem; width: 100%; justify-content: center; flex-wrap: wrap; flex-direction: column; align-items: stretch; }
+.tetris-btn-primary, .tetris-btn-secondary { flex: 1; padding: 0.6rem; border: none; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; }
+.tetris-btn-primary { background: linear-gradient(135deg, #bb33ff 0%, #9933dd 100%); color: white; }
+.tetris-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(187,51,255,0.3); }
+.tetris-btn-primary:active { transform: translateY(0); }
+.tetris-btn-secondary { background: #e8d4ff; color: #6b2d9a; }
+.tetris-btn-secondary:hover { background: #dfc0ff; }
 
-/* Flowerz Start Menu */
-.flowerz-start-menu { display: flex; flex-direction: column; align-items: center; gap: 1.2rem; padding: 2rem 1.5rem; text-align: center; }
-.flowerz-start-menu h2 { margin: 0; font-size: 1.8rem; color: #6b2d9a; }
-.flowerz-start-menu p { margin: 0; color: #666; font-size: 0.95rem; }
-.flowerz-menu-buttons { display: flex; gap: 0.8rem; width: 100%; justify-content: center; flex-wrap: wrap; flex-direction: column; align-items: stretch; }
 .tetris-info { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; width: 100%; }
 .tetris-stat { text-align: center; }
 .tetris-label { font-size: 0.8rem; color: var(--muted, #666); text-transform: uppercase; }
@@ -8086,7 +8088,7 @@ a.entry-title .icon:last-child {
 .tetris-preview { text-align: center; margin-bottom: 0.5rem; }
 .tetris-preview-label { font-size: 0.8rem; font-weight: 600; margin-bottom: 0.5rem; }
 .tetris-preview-grid { display: grid; gap: 2px; width: fit-content; margin: 0 auto; }
-.tetris-preview-cell { width: 24px; height: 24px; border: 1px solid #ddd; }
+.tetris-preview-cell { width: 20px; height: 20px; border: 1px solid #ddd; }
 .tetris-preview-cell.filled { border-color: #999; }
 .tetris-preview-cell.filled.color-cyan { background: #00e5ff; }
 .tetris-preview-cell.filled.color-yellow { background: #ffeb3b; }
@@ -8106,10 +8108,19 @@ a.entry-title .icon:last-child {
 .tetris-cell.filled.color-blue { background: #2196f3; box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.3); }
 .tetris-cell.filled.color-orange { background: #ff9800; box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.3); }
 .tetris-cell.current { background: #ffeb3b; opacity: 0.8; box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.3); }
-.tetris-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
-.tetris-btn-empty { }
-.tetris-btn { padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: 600; transition: background-color 150ms, transform 150ms; }
+.tetris-controls { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; width: 100%; }
+.tetris-btn-spacer { opacity: 0; }
+.tetris-btn { padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.85rem; transition: background-color 150ms, transform 150ms; min-height: 44px; }
 .tetris-btn:active:not(:disabled) { transform: scale(0.95); }
 .tetris-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.tetris-btn-drop { font-size: 0.9rem; }
+.tetris-btn-drop-wide { grid-column: span 2; }
 .tetris-btn .icon { width: 1.5em; height: 1.5em; }
+.tetris-action-buttons { display: flex; gap: 0.8rem; width: 100%; justify-content: center; flex-wrap: wrap; }
+.tetris-action-buttons button { flex: 0 1 auto; min-width: 100px; }
+
+/* Flowerz Start Menu */
+.flowerz-start-menu { display: flex; flex-direction: column; align-items: center; gap: 1.2rem; padding: 2rem 1.5rem; text-align: center; }
+.flowerz-start-menu h2 { margin: 0; font-size: 1.8rem; color: #6b2d9a; }
+.flowerz-start-menu p { margin: 0; color: #666; font-size: 0.95rem; }
+.flowerz-menu-buttons { display: flex; gap: 0.8rem; width: 100%; justify-content: center; flex-wrap: wrap; flex-direction: column; align-items: stretch; }
+

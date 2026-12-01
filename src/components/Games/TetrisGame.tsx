@@ -119,15 +119,20 @@ function NextPiecePreview({ nextPiece }: { nextPiece: string }) {
 }
 
 export function TetrisGame() {
-  const [game, setGame] = useState(newTetrisGame)
-  const [started, setStarted] = useState(false)
+  const [game, setGame] = useState<TetrisGame>(() => {
+    const saved = localStorage.getItem('align-tetris-saved')
+    return saved ? JSON.parse(saved) : newTetrisGame()
+  })
+  const [isActive, setIsActive] = useState(false)
+  const [hasMadeMove, setHasMadeMove] = useState(false)
   const stepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  const hasSavedGame = !!localStorage.getItem('align-tetris-saved')
   const speed = useMemo(() => getLevelSpeed(game.level), [game.level])
-  const blocksRemaining = useMemo(() => getBlocksRemaining(game), [game.level, game.blocksPlacedThisLevel])
+  const blocksRemaining = useMemo(() => getBlocksRemaining(game), [game.blocksPlacedThisLevel, game.level])
 
   useEffect(() => {
-    if (!started || game.gameOver) {
+    if (!isActive || game.gameOver) {
       if (stepTimerRef.current) clearTimeout(stepTimerRef.current)
       return
     }
@@ -139,131 +144,192 @@ export function TetrisGame() {
     return () => {
       if (stepTimerRef.current) clearTimeout(stepTimerRef.current)
     }
-  }, [started, game.gameOver, speed])
+  }, [isActive, game.gameOver, speed])
+
+  function startNewGame() {
+    const newGame = newTetrisGame()
+    setGame(newGame)
+    setIsActive(true)
+    setHasMadeMove(false)
+    localStorage.removeItem('align-tetris-saved')
+  }
+
+  function resumeSavedGame() {
+    setIsActive(true)
+    setHasMadeMove(true)
+  }
+
+  function saveAndQuit() {
+    localStorage.setItem('align-tetris-saved', JSON.stringify(game))
+    setIsActive(false)
+    setHasMadeMove(false)
+  }
+
+  function quit() {
+    setIsActive(false)
+    setHasMadeMove(false)
+  }
+
+  function handleMovePieceClick(dx: number) {
+    if (!isActive) return
+    setGame(s => {
+      if (s.gameOver) return s
+      const updated = movePiece(s, dx)
+      localStorage.setItem('align-tetris-saved', JSON.stringify(updated))
+      setHasMadeMove(true)
+      return updated
+    })
+  }
+
+  function handleRotateClick(clockwise: boolean) {
+    if (!isActive) return
+    setGame(s => {
+      if (s.gameOver) return s
+      const updated = rotatePiece(s, clockwise)
+      localStorage.setItem('align-tetris-saved', JSON.stringify(updated))
+      setHasMadeMove(true)
+      return updated
+    })
+  }
+
+  function handleDropClick() {
+    if (!isActive) return
+    setGame(s => {
+      if (s.gameOver) return s
+      const updated = dropPiece(s)
+      localStorage.setItem('align-tetris-saved', JSON.stringify(updated))
+      setHasMadeMove(true)
+      return updated
+    })
+  }
 
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
-      if (!started || game.gameOver) return
-      switch (e.key.toLowerCase()) {
-        case 'arrowleft':
-        case 'a':
-          e.preventDefault()
-          setGame(s => movePiece(s, -1))
-          break
-        case 'arrowright':
-        case 'd':
-          e.preventDefault()
-          setGame(s => movePiece(s, 1))
-          break
-        case 'z':
-          e.preventDefault()
-          setGame(s => rotatePiece(s, false))
-          break
-        case 'x':
-        case 'arrowup':
-          e.preventDefault()
-          setGame(s => rotatePiece(s, true))
-          break
-        case ' ':
-          e.preventDefault()
-          setGame(s => dropPiece(s))
-          break
-      }
+      setGame(s => {
+        if (!isActive || s.gameOver) return s
+        let updated = s
+        switch (e.key.toLowerCase()) {
+          case 'arrowleft':
+          case 'a':
+            e.preventDefault()
+            updated = movePiece(s, -1)
+            break
+          case 'arrowright':
+          case 'd':
+            e.preventDefault()
+            updated = movePiece(s, 1)
+            break
+          case 'z':
+            e.preventDefault()
+            updated = rotatePiece(s, false)
+            break
+          case 'x':
+          case 'arrowup':
+            e.preventDefault()
+            updated = rotatePiece(s, true)
+            break
+          case ' ':
+            e.preventDefault()
+            updated = dropPiece(s)
+            break
+        }
+        if (updated !== s) {
+          setHasMadeMove(true)
+          localStorage.setItem('align-tetris-saved', JSON.stringify(updated))
+        }
+        return updated
+      })
     }
     window.addEventListener('keydown', handleKeyPress)
     return () => window.removeEventListener('keydown', handleKeyPress)
-  }, [started, game.gameOver])
+  }, [isActive])
 
   return (
     <section className="games-view tetris-game">
       <header className="view-header">
         <h2><Icon name="sparkle" /> Tetris</h2>
       </header>
-      <article className="game-card card tetris-container">
-        {!started ? (
-          <div className="tetris-start">
-            <p className="small muted">Classic block-dropping puzzle. Clear lines to advance levels. Speed increases each level.</p>
-            <button type="button" onClick={() => setStarted(true)}>
-              <Icon name="play" /> Start Game
-            </button>
+      
+      {!isActive ? (
+        <article className="game-card card tetris-start-menu">
+          <p className="muted">Classic block-dropping puzzle. Clear lines to advance levels. Speed increases each level.</p>
+          <div className="tetris-menu-buttons">
+            <button type="button" className="tetris-btn-primary" onClick={startNewGame}>Start New Game</button>
+            {hasSavedGame && (
+              <button type="button" className="tetris-btn-secondary" onClick={resumeSavedGame}>
+                Resume Game (Level {game.level})
+              </button>
+            )}
           </div>
-        ) : (
-          <>
-            <div className="tetris-info">
-              <div className="tetris-stat">
-                <div className="tetris-label">Level</div>
-                <div className="tetris-value">{game.level}</div>
-              </div>
-              <div className="tetris-stat">
-                <div className="tetris-label">Score</div>
-                <div className="tetris-value">{game.score}</div>
-              </div>
-              <div className="tetris-stat">
-                <div className="tetris-label">Blocks left</div>
-                <div className="tetris-value">{blocksRemaining}</div>
-              </div>
+        </article>
+      ) : (
+        <article className="game-card card tetris-container">
+          <div className="tetris-info">
+            <div className="tetris-stat">
+              <div className="tetris-label">Level</div>
+              <div className="tetris-value">{game.level}</div>
             </div>
-            <NextPiecePreview nextPiece={game.next} />
-            <TetrisBoard game={game} />
-            <div className="tetris-controls">
-              <button
-                type="button"
-                className="tetris-btn tetris-btn-rotate-ccw"
-                onClick={() => setGame(s => rotatePiece(s, false))}
-                disabled={game.gameOver}
-                title="Rotate CCW (Z key)"
-              >
-                <span>↺</span>
-              </button>
-              <div className="tetris-btn-empty"></div>
-              <div className="tetris-btn-empty"></div>
-              <button
-                type="button"
-                className="tetris-btn tetris-btn-rotate-cw"
-                onClick={() => setGame(s => rotatePiece(s, true))}
-                disabled={game.gameOver}
-                title="Rotate CW (X or ↑)"
-              >
-                <span>↻</span>
-              </button>
-              <button
-                type="button"
-                className="tetris-btn tetris-btn-left"
-                onClick={() => setGame(s => movePiece(s, -1))}
-                disabled={game.gameOver}
-                title="Move left (← or A)"
-              >
-                <Icon name="chevron-left" />
-              </button>
-              <button
-                type="button"
-                className="tetris-btn tetris-btn-drop"
-                onClick={() => setGame(s => dropPiece(s))}
-                disabled={game.gameOver}
-                title="Drop (Space)"
-              >
-                <span>Drop</span>
-              </button>
-              <button
-                type="button"
-                className="tetris-btn tetris-btn-right"
-                onClick={() => setGame(s => movePiece(s, 1))}
-                disabled={game.gameOver}
-                title="Move right (→ or D)"
-              >
-                <Icon name="chevron-right" />
-              </button>
-              <div className="tetris-btn-empty"></div>
+            <div className="tetris-stat">
+              <div className="tetris-label">Score</div>
+              <div className="tetris-value">{game.score}</div>
             </div>
-          </>
-        )}
-        {game.gameOver && (
-          <GameOutcome success={false} title="Game Over" onRetry={() => { setGame(newTetrisGame()); setStarted(true) }}>
-            <p>Final Score: {game.score}</p>
-            <p>Level: {game.level} · Lines Cleared: {game.linesCleared}</p>
-          </GameOutcome>
-        )}
-      </article>
+            <div className="tetris-stat">
+              <div className="tetris-label">Blocks left</div>
+              <div className="tetris-value">{blocksRemaining}</div>
+            </div>
+          </div>
+          
+          <NextPiecePreview nextPiece={game.next} />
+          <TetrisBoard game={game} />
+          
+          <div className="tetris-controls">
+            <div></div>
+            <button type="button" className="tetris-btn" onClick={() => handleRotateClick(false)} disabled={game.gameOver} title="Rotate CCW (Z)">↺</button>
+            <div></div>
+            <div></div>
+            <button type="button" className="tetris-btn" onClick={() => handleRotateClick(true)} disabled={game.gameOver} title="Rotate CW (X)">↻</button>
+            <div></div>
+            
+            <div></div>
+            <div></div>
+            <button type="button" className="tetris-btn" onClick={() => handleMovePieceClick(-1)} disabled={game.gameOver} title="Move Left (A)"><Icon name="chevron-left" /></button>
+            <button type="button" className="tetris-btn tetris-btn-drop-wide" onClick={() => handleDropClick()} disabled={game.gameOver} title="Drop (Space)">Drop</button>
+            <button type="button" className="tetris-btn" onClick={() => handleMovePieceClick(1)} disabled={game.gameOver} title="Move Right (D)"><Icon name="chevron-right" /></button>
+            <div></div>
+            
+            <div></div>
+            <div></div>
+            <div></div>
+            <div className="tetris-btn tetris-btn-spacer"></div>
+            <div></div>
+            <div></div>
+          </div>
+          
+          <div className="tetris-action-buttons">
+            {game.gameOver ? (
+              <>
+                <button type="button" className="tetris-btn-primary" onClick={startNewGame}>Play Again</button>
+                <button type="button" className="tetris-btn-secondary" onClick={quit}>Quit</button>
+              </>
+            ) : (
+              <>
+                {hasMadeMove && (
+                  <button type="button" className="tetris-btn-primary" onClick={saveAndQuit}>Save & Quit</button>
+                )}
+                <button type="button" className="tetris-btn-secondary" onClick={quit}>Quit</button>
+                <button type="button" className="tetris-btn-secondary" onClick={startNewGame}>New Game</button>
+              </>
+            )}
+          </div>
+
+          {game.gameOver && (
+            <GameOutcome success={false} title="Game Over" onRetry={startNewGame}>
+              <p>Final Score: {game.score}</p>
+              <p>Level: {game.level} · Lines Cleared: {game.linesCleared}</p>
+            </GameOutcome>
+          )}
+        </article>
+      )}
     </section>
   )
 }
