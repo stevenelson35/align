@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { createCardRace, endCardRace, useCardRaces, useRaceProgress } from '../../firebase/cardRaces'
+import { createCardRace, endCardRace, saveCardRacePlayer, useCardRaces, useRaceProgress } from '../../firebase/cardRaces'
 import { useApp, useData } from '../../hooks/useApp'
 import { useStoredFlag } from '../../hooks/useStoredFlag'
 import { useTodayExpansion } from '../../hooks/useTodaySection'
 import { eligibleRaceSet, raceSetStats, raceStats, type CardRace, type RaceProgress, type RaceStage } from '../../utils/cardRaces'
 import type { ChallengePlayer } from '../../utils/challenges'
+import { PLAYER_ICONS } from '../../utils/challenges'
 import { Icon } from '../UI/Icon'
 import { SectionHeader } from '../UI/SectionHeader'
 import { ChallengeTrack } from './ChallengeTrack'
@@ -115,8 +116,10 @@ function CardRaceCard({ race }: { race: CardRace }) {
   const progress = useRaceProgress(race.id, !!race.createdAt)
   const [stored, saveStored] = useStoredFlag(`align-card-race-${race.id}`, false)
   const setOpen = useTodayExpansion(stored, saveStored)
-  const [shown, setShown] = useState<string[]>([app.uid])
+  const [shown, setShown] = useState<string[]>(() => race.invited)
   const [error, setError] = useState<string | null>(null)
+  const [icon, setIcon] = useState<string>(race.players?.[app.uid]?.icon ?? PLAYER_ICONS[0])
+  const [savingIcon, setSavingIcon] = useState(false)
   const members = race.invited.map((uid) => ({ uid, member: app.household.members[uid], progress: progress.players.find((p) => p.uid === uid) }))
     .filter((person) => person.member)
   const scores = members.map((person) => ({ ...person, stats: raceStats(race, person.progress) }))
@@ -124,7 +127,7 @@ function CardRaceCard({ race }: { race: CardRace }) {
   const winnersAt = winners[0]?.stats.finishedAt
   const winnerNames = winners.filter((person) => person.stats.finishedAt === winnersAt).map((person) => person.member.displayName)
   const players: Record<string, ChallengePlayer> = Object.fromEntries(scores.map(({ uid, member, stats }) => [uid, {
-    nickname: member.displayName, icon: member.displayName.charAt(0).toUpperCase(), color: member.color || '#1f6feb',
+    nickname: member.displayName, icon: race.players?.[uid]?.icon ?? member.displayName.charAt(0).toUpperCase(), color: member.color || '#1f6feb',
     start: 0, goal: 100, log: [{ at: '', v: stats.percent }],
   }]))
   const unavailable = loaded && race.stages.some((stage) => stage.sets.some((set) =>
@@ -132,6 +135,18 @@ function CardRaceCard({ race }: { race: CardRace }) {
   async function end() {
     if (!window.confirm('End this flashcard challenge? Its results will stay visible.')) return
     try { await endCardRace(race.id) } catch (err) { setError(errorText(err)) }
+  }
+  async function changeIcon(newIcon: string) {
+    setIcon(newIcon)
+    setSavingIcon(true)
+    try {
+      await saveCardRacePlayer(race.id, app.uid, newIcon)
+    } catch (err) {
+      setError(errorText(err))
+      setIcon(race.players?.[app.uid]?.icon ?? PLAYER_ICONS[0])
+    } finally {
+      setSavingIcon(false)
+    }
   }
   return (
     <article className={`challenge-card card-race${race.status === 'ended' ? ' ended' : ''}`}>
@@ -149,9 +164,19 @@ function CardRaceCard({ race }: { race: CardRace }) {
         <div className="chips">{members.map(({ uid, member }) => (
           <button type="button" key={uid} className={`chip-toggle${shown.includes(uid) ? ' on' : ''}`} aria-pressed={shown.includes(uid)}
             onClick={() => setShown((old) => old.includes(uid) ? old.filter((id) => id !== uid) : [...old, uid])}>
-            <span className="card-race-person" style={{ background: member.color }} aria-hidden="true">{member.displayName.charAt(0).toUpperCase()}</span> {member.displayName}
+            <span className="card-race-person" style={{ background: member.color }} aria-hidden="true">{race.players?.[uid]?.icon ?? member.displayName.charAt(0).toUpperCase()}</span> {member.displayName}
           </button>
         ))}</div>
+        <div className="card">
+          <span className="label small">Your icon</span>
+          <div className="emoji-choices" role="radiogroup" aria-label="Your icon">
+            {PLAYER_ICONS.map((x) => (
+              <button key={x} type="button" className={x === icon ? 'on' : ''} disabled={savingIcon} onClick={() => void changeIcon(x)} aria-pressed={x === icon}>
+                {x}
+              </button>
+            ))}
+          </div>
+        </div>
         <RaceMap race={race} shown={members.filter((person) => shown.includes(person.uid))} />
         {!progress.loading && !progress.error && <ul className="card-race-stats">
           {scores.filter((person) => shown.includes(person.uid)).map(({ uid, member, stats }) => (
@@ -195,7 +220,18 @@ function RaceMap({ race, shown }: { race: CardRace; shown: { uid: string; member
       <span className="card-race-endpoint" style={{ top: 0 }}>Start</span>
       {race.stages.map((stage, i) => stage.sets.map((set, j) => {
         const list = lists.find((l) => l.id === set.listId)
-        return <button key={set.listId} type="button" className="card-race-node" title={list?.name} style={{ left: `${nodeX(j, stage.sets.length) / 4}%`, top: stageY(i), width: `${Math.min(70, 90 / stage.sets.length)}%` }}
+        const completedBy = shown.map(({ uid, member, progress }) => ({
+          uid,
+          member,
+          complete: raceSetStats(set, progress).complete,
+        })).filter((p) => p.complete)
+        return <button key={set.listId} type="button" className="card-race-node" title={list?.name} 
+          style={{ 
+            left: `${nodeX(j, stage.sets.length) / 4}%`, 
+            top: stageY(i), 
+            width: `${Math.min(70, 90 / stage.sets.length)}%`,
+            boxShadow: completedBy.length > 0 ? completedBy.map((p, idx) => `inset 0 0 0 ${2 + idx * 2}px ${p.member.color}`).join(', ') : undefined,
+          }}
           disabled={!list} onClick={() => navigate({ view: 'list', listId: set.listId, timeline: false })}>
           <strong>{list?.name ?? 'Unavailable set'}</strong>
           {shown.map(({ uid, member, progress }) => {

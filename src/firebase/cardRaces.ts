@@ -47,3 +47,7 @@ export async function recordRaceAnswer(uid: string, cardId: string, races: CardR
     })
   }
 }
+
+export function saveCardRacePlayer(raceId: string, uid: string, icon: string) {
+  return updateDoc(doc(db, 'cardRaces', raceId), { [`players.${uid}.icon`]: icon })
+}

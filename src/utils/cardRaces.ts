@@ -10,6 +10,10 @@ export interface RaceStage {
   sets: RaceSet[]
 }
 
+export interface CardRacePlayer {
+  icon?: string
+}
+
 export interface CardRace {
   id: string
   title: string
@@ -18,6 +22,7 @@ export interface CardRace {
   stages: RaceStage[]
   cardIds: string[]
   status: 'active' | 'ended'
+  players?: Record<string, CardRacePlayer>
   createdAt: Timestamp | null
 }
 
