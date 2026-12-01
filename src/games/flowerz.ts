@@ -161,10 +161,9 @@ export function placeFlower(game: FlowerzGame, index: number): FlowerzGame | nul
   
   cells[index] = flower
   
-  // Cascade and clear matches repeatedly until stable.
+  // Clear matches repeatedly until stable (no gravity - cells stay where they are).
   let cleared = 0
   for (let iteration = 0; iteration < 10; iteration++) {
-    cells = cascade(cells)
     const matches = findMatches(cells)
     if (!matches.length) break
     
