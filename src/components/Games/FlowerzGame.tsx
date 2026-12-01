@@ -1,15 +1,14 @@
 import { useState } from 'react'
-import { FLOWERZ_SIZE, newFlowerzGame, placeFlower, type FlowerzColor } from '../../games/flowerz'
-import { GameOutcome } from './GameOutcome'
+import { FLOWERZ_SIZE, newFlowerzGame, placeFlower, nextLevel, type FlowerzColor } from '../../games/flowerz'
 
 const FLOWERZ_COLORS: Record<FlowerzColor, { petal: string; center: string }> = {
-  blue: { petal: '#3885d6', center: '#ffdc4c' },
-  red: { petal: '#de4c54', center: '#fff8ef' },
-  yellow: { petal: '#f5c633', center: '#a65b26' },
-  purple: { petal: '#9264ca', center: '#ffe982' },
-  pink: { petal: '#ed8eaf', center: '#9e3866' },
-  orange: { petal: '#f28d37', center: '#fff1ae' },
-  green: { petal: '#45a976', center: '#f9edaa' },
+  blue: { petal: '#0066ff', center: '#ffff00' },
+  red: { petal: '#ff3333', center: '#fffacd' },
+  yellow: { petal: '#ffdd00', center: '#8b4513' },
+  purple: { petal: '#bb33ff', center: '#ffff77' },
+  pink: { petal: '#ff66dd', center: '#ff1493' },
+  orange: { petal: '#ff7700', center: '#ffe5a1' },
+  green: { petal: '#00dd00', center: '#ffff99' },
 }
 
 function FlowerzArt({ color }: { color: FlowerzColor }) {
@@ -26,69 +25,100 @@ function FlowerzArt({ color }: { color: FlowerzColor }) {
 
 export function FlowerzGame() {
   const [game, setGame] = useState(newFlowerzGame)
-  const [message, setMessage] = useState('Tap an empty square to place the next flower.')
+  const [showLevelComplete, setShowLevelComplete] = useState(false)
 
   function click(index: number) {
     if (game.over || game.queue.length === 0) return
     const result = placeFlower(game, index)
-    if (!result) {
-      setMessage('That square is not empty. Try another.')
-      return
-    }
+    if (!result) return
+    
     setGame(result)
     if (result.over) {
-      setMessage(`Level ${result.level} complete! Score: ${result.score}`)
-    } else {
-      setMessage(`Placed. Score: ${result.score}`)
+      setShowLevelComplete(true)
     }
+  }
+
+  function startNextLevel() {
+    const newGame = nextLevel(game)
+    setGame(newGame)
+    setShowLevelComplete(false)
   }
 
   function restart() {
     if (!game.over && game.moves > 0 && !window.confirm('Start a new Flowerz game? Your progress will be lost.')) return
     setGame(newFlowerzGame())
-    setMessage('Tap an empty square to place the next flower.')
+    setShowLevelComplete(false)
   }
 
   const nextFlower = game.queue.length > 0 ? game.queue[0] : null
+  const totalInQueue = game.queued + game.queue.length
+  const queueRemaining = game.queue.length
 
   return (
-    <section className="games-view flowerz">
-      <header className="view-header">
+    <section className="flowerz-game">
+      <div className="flowerz-header">
         <h2>Flowerz</h2>
-      </header>
-      <details className="game-help"><summary>How to play</summary><p>Tap an empty square to place the next flower shown at the top. When three or more of the same color line up horizontally or vertically, they clear and score points. Flowers above fall down to fill gaps. Complete a level by placing all queued flowers. Each new level adds colors and more flowers to place.</p></details>
-      <div className="flowerz-info">
-        <strong>Level: {game.level}</strong>
-        <span>Score: {game.score}</span>
-        <span>Placed: {game.queued} / {game.queued + game.queue.length}</span>
-        {nextFlower && (
-          <div className="flowerz-next">
-            <span>Next:</span>
-            <FlowerzArt color={nextFlower} />
+      </div>
+
+      <div className="flowerz-container">
+        <div className="flowerz-info-compact">
+          <div className="stat-row">
+            <span className="stat-label">Level {game.level}</span>
+            <span className="stat-label">Score {game.score}</span>
+            <span className="stat-label">{game.queued}/{totalInQueue}</span>
           </div>
-        )}
+        </div>
+
+        <div className="flowerz-next-compact">
+          {nextFlower ? (
+            <>
+              <div className="next-label">Next</div>
+              <div className="next-flower">
+                <FlowerzArt color={nextFlower} />
+              </div>
+              <div className="next-count">{queueRemaining}</div>
+            </>
+          ) : (
+            <div className="next-label">Queue empty</div>
+          )}
+        </div>
+
+        <div className="flowerz-board" aria-label="Match-3 garden">
+          {game.cells.map((flower, i) => (
+            <button
+              key={i}
+              type="button"
+              className={`flowerz-cell ${!flower ? 'empty' : ''}`}
+              aria-label={`Row ${Math.floor(i / FLOWERZ_SIZE) + 1}, column ${i % FLOWERZ_SIZE + 1}: ${flower ? `${flower} flower` : 'empty'}`}
+              onClick={() => click(i)}
+              disabled={game.over || !game.levelStarted}
+            >
+              {flower && <FlowerzArt color={flower} />}
+            </button>
+          ))}
+        </div>
+
+        <div className="flowerz-buttons">
+          {!game.levelStarted ? (
+            <button type="button" className="flowerz-btn-primary" onClick={() => setGame({ ...game, levelStarted: true })}>Start Level</button>
+          ) : game.over ? (
+            <button type="button" className="flowerz-btn-primary" onClick={startNextLevel}>Next Level</button>
+          ) : (
+            <button type="button" className="flowerz-btn-secondary" onClick={restart}>New Game</button>
+          )}
+        </div>
       </div>
-      <p className="flowerz-message" role="status">{message}</p>
-      <div className="flowerz-board" aria-label="Match-3 garden">
-        {game.cells.map((flower, i) => (
-          <button
-            key={i}
-            type="button"
-            className="flowerz-cell"
-            aria-label={`Row ${Math.floor(i / FLOWERZ_SIZE) + 1}, column ${i % FLOWERZ_SIZE + 1}: ${flower ? `${flower} flower` : 'empty'}`}
-            onClick={() => click(i)}
-            disabled={game.over}
-          >
-            {flower && <FlowerzArt color={flower} />}
-          </button>
-        ))}
-      </div>
-      <div className="row">
-        <button type="button" className="secondary" onClick={restart}>New game</button>
-      </div>
-      {game.over && <GameOutcome success={game.level > 1} title={game.level > 1 ? `Level ${game.level} complete!` : 'Board full'} onRetry={restart}>
-        <p>Score: {game.score} · Moves: {game.moves} · Level: {game.level}</p>
-      </GameOutcome>}
+
+      {showLevelComplete && (
+        <div className="flowerz-level-complete">
+          <div className="flowerz-popup">
+            <h3>🎉 Level {game.level} Complete!</h3>
+            <p>Score: {game.score} points</p>
+            <p>Placed: {game.queued} flowers</p>
+            <button type="button" className="flowerz-btn-primary" onClick={startNextLevel}>Start Level {game.level + 1}</button>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

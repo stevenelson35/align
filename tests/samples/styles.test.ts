@@ -18,7 +18,7 @@ const REQUIRED = [
   '.library-pages', '.library-section', '.library-rows', '.library-pin',
   // Rows and sections everywhere
   '.entry-row', '.entry-line', '.entry-detail', '.section-header', '.section-icon', '.day-section', '.badge.color-family',
-  '.sidebar.open', '.sidebar.pinned', '.sidebar-backdrop', '.cal-cell', '.cal-band', '.hangman-key', '.pipes-board', '.pipes-cell', '.pipes-port', '.pipes-race-status', '.pipes-water-fill', '.pipes-count', '.flowers-board', '.flowers-cell', '.flowerz-board', '.flowerz-cell', '.flowerz-queue', '.game-outcome', '.game-fireworks', '.learn-card', '.today-sheet-body', '.challenge-track-line',
+  '.sidebar.open', '.sidebar.pinned', '.sidebar-backdrop', '.cal-cell', '.cal-band', '.hangman-key', '.pipes-board', '.pipes-cell', '.pipes-port', '.pipes-race-status', '.pipes-water-fill', '.pipes-count', '.flowers-board', '.flowers-cell', '.flowerz-game', '.flowerz-board', '.flowerz-cell', '.flowerz-container', '.flowerz-info-compact', '.flowerz-next-compact', '.flowerz-btn-primary', '.game-outcome', '.game-fireworks', '.learn-card', '.today-sheet-body', '.challenge-track-line',
   // Gift lists
   '.gift-tools', '.gift-rank', '.gift-state', '.gift-pool', '.gift-arrange', '.gift-shopping-panel', '.gift-plan-note', '.shared-wishes',
   // Periodic table

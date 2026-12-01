@@ -1,4 +1,4 @@
-export const FLOWERZ_SIZE = 7
+export const FLOWERZ_SIZE = 6
 export const FLOWERZ_COLORS = ['blue', 'red', 'yellow', 'purple', 'pink', 'orange', 'green'] as const
 export type FlowerzColor = typeof FLOWERZ_COLORS[number]
 export type FlowerzCell = FlowerzColor | null
@@ -11,6 +11,7 @@ export interface FlowerzGame {
   moves: number
   over: boolean
   queued: number
+  levelStarted: boolean
 }
 
 type Random = () => number
@@ -54,6 +55,7 @@ export function newFlowerzGame(random: Random = Math.random): FlowerzGame {
     moves: 0,
     over: false,
     queued: 0,
+    levelStarted: false,
   }
 }
 
@@ -122,7 +124,34 @@ export function canPlaceFlower(cells: FlowerzCell[], index: number): boolean {
   return index >= 0 && index < cells.length && cells[index] === null
 }
 
-/** Place a flower at the given index and handle cascades + matches. */
+/** Start the next level after current level is complete. */
+export function nextLevel(game: FlowerzGame, random: Random = Math.random): FlowerzGame {
+  const nextLevelNum = game.level + 1
+  const cells: FlowerzCell[] = Array(FLOWERZ_SIZE * FLOWERZ_SIZE).fill(null)
+  const { colors } = levelConfig(nextLevelNum)
+  
+  // Randomly place 5 initial flowers to avoid immediate matches.
+  let placed = 0
+  while (placed < 5) {
+    const idx = Math.floor(random() * cells.length)
+    if (cells[idx] === null) {
+      cells[idx] = randomColor(random, colors)
+      placed++
+    }
+  }
+  
+  return {
+    cells,
+    queue: newQueue(nextLevelNum, random),
+    level: nextLevelNum,
+    score: game.score,
+    moves: 0,
+    over: false,
+    queued: 0,
+    levelStarted: false,
+  }
+}
+
 export function placeFlower(game: FlowerzGame, index: number): FlowerzGame | null {
   if (game.over || !canPlaceFlower(game.cells, index) || game.queue.length === 0) return null
   
@@ -146,18 +175,19 @@ export function placeFlower(game: FlowerzGame, index: number): FlowerzGame | nul
   const newScore = game.score + cleared * 10
   const newMoves = game.moves + 1
   const isFull = !cells.includes(null)
-  const over = isFull && game.queued + 1 >= game.queue.length + 1
   
   // Check if level is complete (all queued flowers placed).
   const levelComplete = queue.length === 0
+  const over = levelComplete || (isFull && queue.length === 0)
   
   return {
     cells,
     queue,
-    level: levelComplete ? game.level + 1 : game.level,
+    level: game.level,
     score: newScore,
     moves: newMoves,
-    over: over || levelComplete,
+    over,
     queued: game.queued + 1,
+    levelStarted: true,
   }
 }

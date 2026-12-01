@@ -10,6 +10,7 @@ const setup = (cells: FlowerzCell[]) => ({
   moves: 0,
   over: false,
   queued: 0,
+  levelStarted: false,
 })
 
 describe('Flowerz', () => {
