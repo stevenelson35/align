@@ -23,7 +23,7 @@ function FlowerzArt({ color }: { color: FlowerzColor }) {
   )
 }
 
-export function FlowerzGame() {
+export function FlowerzGame({ onBack }: { onBack?: () => void } = {}) {
   const [game, setGame] = useState(newFlowerzGame)
   const [showLevelComplete, setShowLevelComplete] = useState(false)
 
@@ -56,7 +56,10 @@ export function FlowerzGame() {
 
   return (
     <section className="flowerz-game">
-      <h2>Flowerz</h2>
+      <div className="flowerz-header">
+        <h2>Flowerz</h2>
+        {onBack && <button type="button" className="secondary small" onClick={onBack}>← All games</button>}
+      </div>
 
       <div className="flowerz-info-compact">
         <span className="stat-label">Level {game.level}</span>

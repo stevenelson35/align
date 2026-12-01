@@ -19,7 +19,7 @@ function Gallows({ misses }: { misses: number }) {
   )
 }
 
-export function HangmanGameView() {
+export function HangmanGameView({ onBack }: { onBack?: () => void } = {}) {
   const app = useApp()
   const { games, error, loading } = useHangmanGames(app.uid, app.isMember)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -48,6 +48,7 @@ export function HangmanGameView() {
     <section className="games-view hangman">
       <header className="view-header">
         <h2>Hangman</h2>
+        {onBack && <button type="button" className="secondary small" onClick={onBack}>← All games</button>}
       </header>
       <p className="muted small">One person picks a secret word and who plays. Players take turns guessing a letter; whoever fills in the last letter wins and can pick the next word.</p>
       <button type="button" onClick={() => setSetup([])}>New game</button>

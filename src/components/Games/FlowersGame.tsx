@@ -24,7 +24,7 @@ export function FlowerArt({ color }: { color: FlowerColor }) {
   )
 }
 
-export function FlowersGame() {
+export function FlowersGame({ onBack }: { onBack?: () => void } = {}) {
   const [game, setGame] = useState(newFlowersGame)
   const [selected, setSelected] = useState<number | null>(null)
   const [message, setMessage] = useState('Pick a flower, then an empty square.')
@@ -63,6 +63,7 @@ export function FlowersGame() {
     <section className="games-view flowers">
       <header className="view-header">
         <h2>Flowers</h2>
+        {onBack && <button type="button" className="secondary small" onClick={onBack}>← All games</button>}
       </header>
       <details className="game-help"><summary>How to play</summary><p>Move a flower to any empty square. Line up five or more of one color across, down or diagonally. Each flower picked is worth one point. If your move doesn’t make a line, the three flowers shown as Next grow in empty squares. A line made by new flowers is picked too.</p></details>
       <div className="flowers-info">
