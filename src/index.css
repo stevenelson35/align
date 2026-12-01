@@ -4489,6 +4489,13 @@ button.today-sheet-title {
   width: min(7rem, 35vw);
   margin: 0.4rem 0;
 }
+.game-example-inline {
+  display: inline-block;
+  margin-right: 0.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+}
 .logic-after {
   justify-content: center;
 }

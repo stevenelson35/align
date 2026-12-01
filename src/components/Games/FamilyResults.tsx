@@ -3,6 +3,7 @@ import { sendToInbox } from '../../firebase/inbox'
 import { useApp } from '../../hooks/useApp'
 import { useStoredSet } from '../../hooks/useStoredSet'
 import { Icon } from '../UI/Icon'
+import { GameExample } from './GameExample'
 
 /**
  * Today's family results for a daily game, the same shape for every one (Wordle's adds the colored squares): who has
@@ -37,6 +38,9 @@ export function FamilyResults({ gameId, gameName, day, rows }: { gameId: string;
   return (
     <article className="card game-leaderboard wordle-day-results">
       <button type="button" className="wordle-results-head" onClick={() => toggle('results-open')} aria-expanded={!closed}>
+        <span className="game-example-inline">
+          <GameExample id={gameId} />
+        </span>
         <h3>Today’s Results</h3>
         <span className="muted small">
           {rows.length} of {people.length} played

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FLOWERZ_SIZE, newFlowerzGame, placeFlower, nextLevel, type FlowerzColor } from '../../games/flowerz'
+import { FLOWERZ_SIZE, newFlowerzGame, placeFlower, nextLevel, type FlowerzColor, type FlowerzGame } from '../../games/flowerz'
 
 const FLOWERZ_COLORS: Record<FlowerzColor, { petal: string; center: string }> = {
   blue: { petal: '#0066ff', center: '#ffff00' },
@@ -24,16 +24,28 @@ function FlowerzArt({ color }: { color: FlowerzColor }) {
 }
 
 export function FlowerzGame() {
-  const [game, setGame] = useState(newFlowerzGame)
+  const [game, setGame] = useState(() => {
+    const saved = localStorage.getItem('align-flowerz-saved')
+    return saved ? JSON.parse(saved) : newFlowerzGame()
+  })
   const [showLevelComplete, setShowLevelComplete] = useState(false)
+  const [showOptions, setShowOptions] = useState(false)
+
+  function saveGame() {
+    localStorage.setItem('align-flowerz-saved', JSON.stringify(game))
+  }
 
   function click(index: number) {
     if (game.over || game.queue.length === 0) return
     const result = placeFlower(game, index)
     if (!result) return
     
-    setGame(result)
-    if (result.over) {
+    const updated = result
+    setGame(updated)
+    // Auto-save after each move
+    localStorage.setItem('align-flowerz-saved', JSON.stringify(updated))
+    
+    if (updated.over) {
       setShowLevelComplete(true)
     }
   }
@@ -41,15 +53,29 @@ export function FlowerzGame() {
   function startNextLevel() {
     const newGame = nextLevel(game)
     setGame(newGame)
+    localStorage.setItem('align-flowerz-saved', JSON.stringify(newGame))
     setShowLevelComplete(false)
   }
 
   function restart() {
     if (!game.over && game.moves > 0 && !window.confirm('Start a new Flowerz game? Your progress will be lost.')) return
-    setGame(newFlowerzGame())
+    const newGame = newFlowerzGame()
+    setGame(newGame)
+    localStorage.removeItem('align-flowerz-saved')
     setShowLevelComplete(false)
+    setShowOptions(false)
   }
 
+  function resume() {
+    const saved = localStorage.getItem('align-flowerz-saved')
+    if (saved) {
+      const game = JSON.parse(saved) as FlowerzGame
+      setGame(game)
+      setShowOptions(false)
+    }
+  }
+
+  const hasSavedGame = !!localStorage.getItem('align-flowerz-saved')
   const nextFlower = game.queue.length > 0 ? game.queue[0] : null
   const totalInQueue = game.queued + game.queue.length
   const queueRemaining = game.queue.length
@@ -81,7 +107,7 @@ export function FlowerzGame() {
       </div>
 
       <div className="flowerz-board" aria-label="Match-3 garden">
-        {game.cells.map((flower, i) => (
+        {game.cells.map((flower: FlowerzColor | null, i: number) => (
           <button
             key={i}
             type="button"
@@ -97,11 +123,21 @@ export function FlowerzGame() {
 
       <div className="flowerz-buttons">
         {!game.levelStarted ? (
-          <button type="button" className="flowerz-btn-primary" onClick={() => setGame({ ...game, levelStarted: true })}>Start Level</button>
+          <>
+            <button type="button" className="flowerz-btn-primary" onClick={() => setGame({ ...game, levelStarted: true })}>Start Level</button>
+            {hasSavedGame && <button type="button" className="flowerz-btn-secondary" onClick={resume}>Resume Game</button>}
+            <button type="button" className="flowerz-btn-secondary" onClick={() => setShowOptions(!showOptions)}>Menu</button>
+          </>
         ) : game.over ? (
-          <button type="button" className="flowerz-btn-primary" onClick={startNextLevel}>Next Level</button>
+          <>
+            <button type="button" className="flowerz-btn-primary" onClick={startNextLevel}>Next Level</button>
+            <button type="button" className="flowerz-btn-secondary" onClick={restart}>New Game</button>
+          </>
         ) : (
-          <button type="button" className="flowerz-btn-secondary" onClick={restart}>New Game</button>
+          <>
+            <button type="button" className="flowerz-btn-primary" onClick={saveGame}>Save & Quit</button>
+            <button type="button" className="flowerz-btn-secondary" onClick={restart}>New Game</button>
+          </>
         )}
       </div>
 
