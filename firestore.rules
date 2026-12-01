@@ -1008,17 +1008,24 @@ service cloud.firestore {
       }
       allow read: if (isMember() || isViewer()) && request.auth.uid in resource.data.invited;
       allow create: if (isMember() || isViewer())
-        && request.resource.data.keys().hasOnly(['title', 'createdBy', 'invited', 'stages', 'cardIds', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['title', 'createdBy', 'invited', 'stages', 'cardIds', 'status', 'createdAt', 'players'])
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 80
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.invited is list && request.resource.data.invited.size() <= 20
         && request.auth.uid in request.resource.data.invited
         && request.resource.data.cardIds is list && request.resource.data.cardIds.size() > 0 && request.resource.data.cardIds.size() <= 3000
         && validRaceStages(request.resource.data.stages, request.resource.data.cardIds)
-        && request.resource.data.status == 'active' && request.resource.data.createdAt == request.time;
-      allow update: if invited() && resource.data.createdBy == request.auth.uid
-        && resource.data.status == 'active' && request.resource.data.status == 'ended'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+        && request.resource.data.status == 'active' && request.resource.data.createdAt == request.time
+        && (!('players' in request.resource.data) || request.resource.data.players is map);
+      allow update: if invited()
+        && (
+          (resource.data.createdBy == request.auth.uid
+            && resource.data.status == 'active' && request.resource.data.status == 'ended'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players'])
+            && request.auth.uid in request.resource.data.diff(resource.data).addedKeys()
+            && request.resource.data.players[request.auth.uid].icon is string)
+        );
       allow delete: if false;
 
       match /progress/{uid} {
