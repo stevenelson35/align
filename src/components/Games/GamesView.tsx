@@ -17,6 +17,7 @@ import { WordleGame } from './WordleGame'
 import { HangmanGameView } from './HangmanGame'
 import { PipesGameView } from './PipesGame'
 import { FlowersGame } from './FlowersGame'
+import { FlowerzGame } from './FlowerzGame'
 import { LogicGame } from './LogicGames'
 import { DailyBar } from './DailyBar'
 import { FamilyResults } from './FamilyResults'
@@ -248,9 +249,10 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
   if (selectedGame === 'sliding-tiles') {
     return <SlidingTilesGame challenge={challengeId ? challenge ?? undefined : undefined} onBack={() => app.navigate({ view: 'games' })} onSolved={() => setSolved(true)} />
   }
-  if (selectedGame === 'hangman') return <HangmanGameView onBack={() => app.navigate({ view: 'games' })} />
-  if (selectedGame === 'pipes') return <PipesGameView onBack={() => app.navigate({ view: 'games' })} />
-  if (selectedGame === 'flowers') return <FlowersGame onBack={() => app.navigate({ view: 'games' })} />
+  if (selectedGame === 'hangman') return <HangmanGameView />
+  if (selectedGame === 'pipes') return <PipesGameView />
+  if (selectedGame === 'flowers') return <FlowersGame />
+  if (selectedGame === 'flowerz') return <FlowerzGame />
   if (selectedGame === 'glider') return <GliderGame onBack={() => app.navigate({ view: 'games' })} />
   // Today's daily games: the bar to step through them (not on a challenge).
   const dailyBar = daily && !challengeId && selectedGame && isDailyGame(selectedGame) ? <DailyBar current={selectedGame} /> : null

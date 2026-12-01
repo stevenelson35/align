@@ -243,7 +243,10 @@ export function AppShell({ uid, household, member }: Props) {
             )}
             {/* Every page but Home gets a way back Home (list pages put it beside their breadcrumb). */}
             {/* The Library has its own header that stays at the top, with ↩ Home in it. */}
-            {data.loaded && !['today', 'list', 'task', 'library'].includes(route.view) && <PageBar crumbs={pageCrumbs} />}
+            {data.loaded && !['today', 'list', 'task', 'library'].includes(route.view) && (
+              <PageBar crumbs={pageCrumbs} back={route.view === 'games' && ['pipes', 'hangman', 'flowers'].includes(route.gameId ?? '')
+                ? { label: 'Games', onClick: () => go({ view: 'games' }) } : undefined} />
+            )}
             {data.loaded ? (
               <>
                 <MainView />

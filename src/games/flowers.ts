@@ -35,25 +35,10 @@ export function newFlowersGame(random: Random = Math.random): FlowersGame {
   return { cells, next: nextFlowers(random), score: 0, moves: 0, over: false }
 }
 
-/** A flower may travel horizontally and vertically through empty cells, but not through other flowers. */
+/** A flower can jump to any empty square. */
 export function canMoveFlower(cells: FlowerCell[], from: number, to: number): boolean {
-  const size = FLOWER_SIZE
-  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 ||
-      from >= cells.length || to >= cells.length || !cells[from] || cells[to] !== null) return false
-  const seen = new Set([from])
-  const queue = [from]
-  for (let i = 0; i < queue.length; i++) {
-    const cell = queue[i], row = Math.floor(cell / size), col = cell % size
-    for (const [r, c] of [[row - 1, col], [row + 1, col], [row, col - 1], [row, col + 1]]) {
-      if (r < 0 || r >= size || c < 0 || c >= size) continue
-      const neighbor = r * size + c
-      if (cells[neighbor] !== null || seen.has(neighbor)) continue
-      if (neighbor === to) return true
-      seen.add(neighbor)
-      queue.push(neighbor)
-    }
-  }
-  return false
+  return Number.isInteger(from) && Number.isInteger(to) && from >= 0 && to >= 0 &&
+    from < cells.length && to < cells.length && !!cells[from] && cells[to] === null
 }
 
 /** All flowers in horizontal, vertical or diagonal lines of at least five; crossings count only once. */

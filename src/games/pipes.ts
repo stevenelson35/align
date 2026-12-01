@@ -21,7 +21,7 @@ export const TILE_LINKS = {
 export type TileType = keyof typeof TILE_LINKS
 export const TILE_TYPES = Object.keys(TILE_LINKS) as TileType[]
 export const TILE_NAMES: Record<TileType, string> = {
-  straight: 'Straight', curve: 'Curve', tee: 'Split (T)', cross: 'Four-way', weave: 'Crossover', twin: 'Two curves', wye: 'Fork from top',
+  straight: 'Straight', curve: 'Curve', tee: 'Split (T)', cross: 'Four-way', weave: 'Crossover', twin: 'Two separate curves', wye: 'Fork',
 }
 
 export interface Placed { type: TileType; rot: number }

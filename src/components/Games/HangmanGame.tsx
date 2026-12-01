@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { endHangman, saveHangmanMove, startHangman, useHangmanGames, type HangmanGame } from '../../firebase/hangman'
 import { applyGuess, cleanWord, decodeWord, LETTERS, maskedWord, MAX_MISSES, missedLetters } from '../../games/hangman'
 import { useApp } from '../../hooks/useApp'
+import { GameOutcome } from './GameOutcome'
 
 /** The gallows, one more part for each wrong letter. */
 function Gallows({ misses }: { misses: number }) {
@@ -18,7 +19,7 @@ function Gallows({ misses }: { misses: number }) {
   )
 }
 
-export function HangmanGameView({ onBack }: { onBack: () => void }) {
+export function HangmanGameView() {
   const app = useApp()
   const { games, error, loading } = useHangmanGames(app.uid, app.isMember)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -47,7 +48,6 @@ export function HangmanGameView({ onBack }: { onBack: () => void }) {
     <section className="games-view hangman">
       <header className="view-header">
         <h2>Hangman</h2>
-        <button type="button" className="secondary small" onClick={onBack}>← Games</button>
       </header>
       <p className="muted small">One person picks a secret word and who plays. Players take turns guessing a letter; whoever fills in the last letter wins and can pick the next word.</p>
       <button type="button" onClick={() => setSetup([])}>New game</button>
@@ -169,6 +169,10 @@ function Play({ game, name, onBack, onNext }: { game: HangmanGame; name: (uid: s
           <button type="button" className="secondary" onClick={() => { if (window.confirm('End this game for everyone?')) void endHangman(game.id) }}>End game</button>
         )}
       </div>
+      {over && <GameOutcome success={game.status === 'won'}
+        title={game.status === 'won' ? 'Word solved!' : game.status === 'lost' ? 'Out of guesses' : 'Game ended'}>
+        <p>{game.status === 'won' ? `${name(game.winner ?? '')} solved “${word}”.` : `The word was “${word}”.`}</p>
+      </GameOutcome>}
     </section>
   )
 }

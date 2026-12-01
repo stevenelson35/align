@@ -12,16 +12,16 @@ describe('Flowers', () => {
     expect(flowerLines(newFlowersGame(() => 0).cells)).toEqual([])
   })
 
-  it('requires an empty path, allowing turns but not diagonal steps through flowers', () => {
+  it('can jump to any empty square even when surrounded, but not onto a flower', () => {
     const cells = blank()
     cells[0] = 'blue'
     cells[1] = 'red'
     expect(canMoveFlower(cells, 0, 2)).toBe(true)
     cells[9] = 'red'
-    expect(canMoveFlower(cells, 0, 10)).toBe(false)
+    expect(canMoveFlower(cells, 0, 10)).toBe(true)
     expect(canMoveFlower(cells, 0, 1)).toBe(false)
     expect(canMoveFlower(cells, -1, 2)).toBe(false)
-    expect(moveFlower(game(cells), 0, 10)).toBeNull()
+    expect(moveFlower(game(cells), 0, 10, () => 0)?.moves).toBe(1)
   })
 
   it('clears horizontal, vertical and diagonal lines and counts a crossing once', () => {

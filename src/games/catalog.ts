@@ -76,6 +76,12 @@ export const GAMES = [
     scoreOrder: [],
   },
   {
+    id: 'flowerz',
+    name: 'Flowerz',
+    description: 'Tap to place flowers and match three or more in a row to clear them and score. Complete each level before the board fills.',
+    scoreOrder: [],
+  },
+  {
     id: 'pipes',
     name: 'Pipes',
     description: 'Place pipe tiles to route the water to the goal before it runs out, or take turns with family to steer your own water home.',

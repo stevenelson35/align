@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FLOWER_SIZE, moveFlower, newFlowersGame, type FlowerColor } from '../../games/flowers'
+import { GameOutcome } from './GameOutcome'
 
 const COLORS: Record<FlowerColor, { petal: string; center: string }> = {
   blue: { petal: '#3885d6', center: '#ffdc4c' },
@@ -23,7 +24,7 @@ export function FlowerArt({ color }: { color: FlowerColor }) {
   )
 }
 
-export function FlowersGame({ onBack }: { onBack: () => void }) {
+export function FlowersGame() {
   const [game, setGame] = useState(newFlowersGame)
   const [selected, setSelected] = useState<number | null>(null)
   const [message, setMessage] = useState('Pick a flower, then an empty square.')
@@ -42,7 +43,7 @@ export function FlowersGame({ onBack }: { onBack: () => void }) {
     }
     const next = moveFlower(game, selected, index)
     if (!next) {
-      setMessage('No open path to that square. Pick another square or flower.')
+      setMessage('Pick another square or flower.')
       return
     }
     const cleared = next.score - game.score
@@ -62,9 +63,8 @@ export function FlowersGame({ onBack }: { onBack: () => void }) {
     <section className="games-view flowers">
       <header className="view-header">
         <h2>Flowers</h2>
-        <button type="button" className="secondary small" onClick={onBack}>← Games</button>
       </header>
-      <p className="muted small">Move a flower through empty squares. Line up five or more of one color to pick them before the garden fills. Lines can go across, down or diagonally.</p>
+      <details className="game-help"><summary>How to play</summary><p>Move a flower to any empty square. Line up five or more of one color across, down or diagonally. Each flower picked is worth one point. If your move doesn’t make a line, the three flowers shown as Next grow in empty squares. A line made by new flowers is picked too.</p></details>
       <div className="flowers-info">
         <strong>Score: {game.score}</strong>
         <span>Moves: {game.moves}</span>
@@ -86,7 +86,9 @@ export function FlowersGame({ onBack }: { onBack: () => void }) {
       <div className="row">
         <button type="button" className="secondary" onClick={restart}>New game</button>
       </div>
-      <p className="muted small">Each flower picked is worth one point. If your move doesn’t make a line, the three flowers shown above grow in empty squares. A line made by new flowers is picked too.</p>
+      {game.over && <GameOutcome success={false} title="Garden full!" onRetry={restart}>
+        <p>Game over. You picked {game.score} flowers in {game.moves} moves.</p>
+      </GameOutcome>}
     </section>
   )
 }

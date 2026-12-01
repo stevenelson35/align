@@ -38,6 +38,12 @@ export function GameTile({
           <span className="game-mini-picture game-mini-flowers" role="img" aria-label={`${name} preview`}>
             <FlowerArt color="blue" /><FlowerArt color="red" /><FlowerArt color="yellow" />
           </span>
+        ) : id === 'flowerz' ? (
+          <span className="game-mini-picture game-mini-flowerz" role="img" aria-label={`${name} preview`}>
+            <FlowerArt color="red" /><FlowerArt color="yellow" /><FlowerArt color="blue" />
+            <FlowerArt color="purple" /><FlowerArt color="pink" /><FlowerArt color="orange" />
+            <FlowerArt color="green" /><FlowerArt color="red" /><FlowerArt color="yellow" />
+          </span>
         ) : id === 'glider' ? (
           <span className="game-mini-picture game-mini-glider" role="img" aria-label={`${name} preview`}>
             <span className="glider-mini-tower top" />
