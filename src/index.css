@@ -8056,6 +8056,33 @@ a.entry-title .icon:last-child {
 .flowerz-cell:active:not(:disabled) { transform: scale(0.95); }
 .flowerz-cell svg { width: 80%; height: 80%; }
 .flowerz-cell:disabled { cursor: not-allowed; opacity: 0.6; }
+
+.flowerz-color-palette { 
+  display: flex; 
+  gap: 0.4rem; 
+  justify-content: center; 
+  flex-wrap: wrap; 
+  width: 280px; 
+  padding: 0.6rem; 
+  background: #f9f5fc; 
+  border-radius: 8px; 
+  margin-bottom: 0.6rem;
+}
+.flowerz-palette-item { 
+  width: 40px; 
+  height: 40px; 
+  display: flex; 
+  align-items: center; 
+  justify-content: center; 
+  border-radius: 6px; 
+  background: white; 
+  border: 1px solid #dcc8e8;
+}
+.flowerz-palette-item svg { 
+  width: 32px; 
+  height: 32px; 
+}
+
 .flowerz-buttons { display: flex; gap: 0.6rem; width: 280px; }
 .flowerz-btn-primary, .flowerz-btn-secondary { flex: 1; padding: 0.6rem; border: none; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; }
 .flowerz-btn-primary { background: linear-gradient(135deg, #bb33ff 0%, #9933dd 100%); color: white; }

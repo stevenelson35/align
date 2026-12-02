@@ -5,6 +5,7 @@ export type FlowerzCell = FlowerzColor | 'butterfly' | 'stone' | null
 
 export interface FlowerzGame {
   cells: FlowerzCell[]
+  centers: (FlowerzColor | null)[]  // Center color for each cell, parallel to cells
   queue: FlowerzCell[]
   level: number
   score: number
@@ -35,33 +36,108 @@ function getStonePositions(level: number): Set<number> {
   const center = 3 // Middle of 7x7 grid
   
   if (level === 2) {
+    // Level 2: single center stone
     stones.add(center * FLOWERZ_SIZE + center)
   } else if (level === 3) {
-    stones.add(0)
-    stones.add(FLOWERZ_SIZE - 1)
-    stones.add((FLOWERZ_SIZE - 1) * FLOWERZ_SIZE)
-    stones.add((FLOWERZ_SIZE - 1) * FLOWERZ_SIZE + FLOWERZ_SIZE - 1)
+    // Level 3: three stones in each corner
+    addCornerTriangle(stones, 0, 0) // Top-left
+    addCornerTriangle(stones, 0, FLOWERZ_SIZE - 1) // Top-right
+    addCornerTriangle(stones, FLOWERZ_SIZE - 1, 0) // Bottom-left
+    addCornerTriangle(stones, FLOWERZ_SIZE - 1, FLOWERZ_SIZE - 1) // Bottom-right
   } else if (level === 4) {
-    // Plus symbol: center and 4 adjacent
+    // Level 4: three stones in each corner + center stone
+    addCornerTriangle(stones, 0, 0)
+    addCornerTriangle(stones, 0, FLOWERZ_SIZE - 1)
+    addCornerTriangle(stones, FLOWERZ_SIZE - 1, 0)
+    addCornerTriangle(stones, FLOWERZ_SIZE - 1, FLOWERZ_SIZE - 1)
     stones.add(center * FLOWERZ_SIZE + center)
-    stones.add((center - 1) * FLOWERZ_SIZE + center)
-    stones.add((center + 1) * FLOWERZ_SIZE + center)
-    stones.add(center * FLOWERZ_SIZE + center - 1)
-    stones.add(center * FLOWERZ_SIZE + center + 1)
+  } else if (level === 5) {
+    // Level 5: three stones in each corner + center plus
+    addCornerTriangle(stones, 0, 0)
+    addCornerTriangle(stones, 0, FLOWERZ_SIZE - 1)
+    addCornerTriangle(stones, FLOWERZ_SIZE - 1, 0)
+    addCornerTriangle(stones, FLOWERZ_SIZE - 1, FLOWERZ_SIZE - 1)
+    addPlusPattern(stones, center, center)
+  } else if (level === 6) {
+    // Level 6: seven stones in each corner (edge rings)
+    addCornerRing(stones, 0, 0) // Top-left
+    addCornerRing(stones, 0, FLOWERZ_SIZE - 1) // Top-right
+    addCornerRing(stones, FLOWERZ_SIZE - 1, 0) // Bottom-left
+    addCornerRing(stones, FLOWERZ_SIZE - 1, FLOWERZ_SIZE - 1) // Bottom-right
+  } else if (level === 7) {
+    // Level 7: seven stones in each corner + center stone
+    addCornerRing(stones, 0, 0)
+    addCornerRing(stones, 0, FLOWERZ_SIZE - 1)
+    addCornerRing(stones, FLOWERZ_SIZE - 1, 0)
+    addCornerRing(stones, FLOWERZ_SIZE - 1, FLOWERZ_SIZE - 1)
+    stones.add(center * FLOWERZ_SIZE + center)
+  } else if (level === 8) {
+    // Level 8: seven stones in each corner + center plus
+    addCornerRing(stones, 0, 0)
+    addCornerRing(stones, 0, FLOWERZ_SIZE - 1)
+    addCornerRing(stones, FLOWERZ_SIZE - 1, 0)
+    addCornerRing(stones, FLOWERZ_SIZE - 1, FLOWERZ_SIZE - 1)
+    addPlusPattern(stones, center, center)
   } else {
-    // Higher levels: combination of patterns
-    stones.add(center * FLOWERZ_SIZE + center)
-    stones.add((center - 1) * FLOWERZ_SIZE + center)
-    stones.add((center + 1) * FLOWERZ_SIZE + center)
-    stones.add(center * FLOWERZ_SIZE + center - 1)
-    stones.add(center * FLOWERZ_SIZE + center + 1)
-    if (level >= 5) {
-      stones.add(0)
-      stones.add(FLOWERZ_SIZE - 1)
+    // Higher levels: increasingly complex patterns
+    addCornerRing(stones, 0, 0)
+    addCornerRing(stones, 0, FLOWERZ_SIZE - 1)
+    addCornerRing(stones, FLOWERZ_SIZE - 1, 0)
+    addCornerRing(stones, FLOWERZ_SIZE - 1, FLOWERZ_SIZE - 1)
+    addPlusPattern(stones, center, center)
+    // Add additional side stones for level 9+
+    if (level >= 9) {
+      addPlusPattern(stones, center, 1)
+      addPlusPattern(stones, center, FLOWERZ_SIZE - 2)
     }
   }
   
   return stones
+}
+
+/** Add a triangular pattern of 3 stones pointing inward from a corner */
+function addCornerTriangle(stones: Set<number>, cornerRow: number, cornerCol: number): void {
+  const directions = cornerRow === 0 ? (cornerCol === 0 ? [[0, 1], [1, 0], [1, 1]] : [[0, -1], [1, 0], [1, -1]]) : (cornerCol === 0 ? [[-1, 0], [-1, 1], [0, 1]] : [[-1, 0], [-1, -1], [0, -1]])
+  for (const [dr, dc] of directions) {
+    const r = cornerRow + dr
+    const c = cornerCol + dc
+    if (r >= 0 && r < FLOWERZ_SIZE && c >= 0 && c < FLOWERZ_SIZE) {
+      stones.add(r * FLOWERZ_SIZE + c)
+    }
+  }
+}
+
+/** Add a plus/cross pattern: center + 4 adjacent cells */
+function addPlusPattern(stones: Set<number>, centerRow: number, centerCol: number): void {
+  stones.add(centerRow * FLOWERZ_SIZE + centerCol)
+  if (centerRow > 0) stones.add((centerRow - 1) * FLOWERZ_SIZE + centerCol)
+  if (centerRow < FLOWERZ_SIZE - 1) stones.add((centerRow + 1) * FLOWERZ_SIZE + centerCol)
+  if (centerCol > 0) stones.add(centerRow * FLOWERZ_SIZE + (centerCol - 1))
+  if (centerCol < FLOWERZ_SIZE - 1) stones.add(centerRow * FLOWERZ_SIZE + (centerCol + 1))
+}
+
+/** Add a ring of 7 stones at a corner (3 on each edge + 1 corner) */
+function addCornerRing(stones: Set<number>, cornerRow: number, cornerCol: number): void {
+  // Add corner itself
+  stones.add(cornerRow * FLOWERZ_SIZE + cornerCol)
+  
+  // Add 3 along row edge
+  const rowDir = cornerRow === 0 ? 1 : -1
+  for (let i = 1; i <= 3; i++) {
+    const r = cornerRow + rowDir * i
+    if (r >= 0 && r < FLOWERZ_SIZE) {
+      stones.add(r * FLOWERZ_SIZE + cornerCol)
+    }
+  }
+  
+  // Add 3 along column edge
+  const colDir = cornerCol === 0 ? 1 : -1
+  for (let i = 1; i <= 3; i++) {
+    const c = cornerCol + colDir * i
+    if (c >= 0 && c < FLOWERZ_SIZE) {
+      stones.add(cornerRow * FLOWERZ_SIZE + c)
+    }
+  }
 }
 
 /** Generate a random queue of flowers and butterflies for the level. */
@@ -75,6 +151,7 @@ function newQueue(level: number, random: Random): FlowerzCell[] {
 /** Create an empty board with 5 initial flowers placed randomly, plus stone blocks. */
 export function newFlowerzGame(random: Random = Math.random): FlowerzGame {
   const cells: FlowerzCell[] = Array(FLOWERZ_SIZE * FLOWERZ_SIZE).fill(null)
+  const centers: (FlowerzColor | null)[] = Array(FLOWERZ_SIZE * FLOWERZ_SIZE).fill(null)
   const { colors } = levelConfig(1)
   
   // Place stone blocks for the level
@@ -89,12 +166,18 @@ export function newFlowerzGame(random: Random = Math.random): FlowerzGame {
     const idx = Math.floor(random() * cells.length)
     if (cells[idx] === null) {
       cells[idx] = randomColor(random, colors)
+      // 30% chance for a flower to have a different center color
+      if (random() < 0.3) {
+        const otherColors = FLOWERZ_COLORS.filter(c => c !== cells[idx])
+        centers[idx] = randomColor(random, otherColors as readonly FlowerzColor[])
+      }
       placed++
     }
   }
   
   return {
     cells,
+    centers,
     queue: newQueue(1, random),
     level: 1,
     score: 0,
@@ -105,9 +188,10 @@ export function newFlowerzGame(random: Random = Math.random): FlowerzGame {
   }
 }
 
-/** Find horizontal and vertical matches of 3+ identical colors. */
-export function findMatches(cells: FlowerzCell[]): number[] {
+/** Find horizontal and vertical matches of 3+ identical petal colors. Returns matched indices and their center colors. */
+export function findMatches(cells: FlowerzCell[], centers: (FlowerzColor | null)[]): { indices: number[]; centerColors: Map<number, FlowerzColor> } {
   const matched = new Set<number>()
+  const centerColors = new Map<number, FlowerzColor>()
   
   // Horizontal matches
   for (let r = 0; r < FLOWERZ_SIZE; r++) {
@@ -124,7 +208,13 @@ export function findMatches(cells: FlowerzCell[]): number[] {
           count++
         }
         if (count >= 3) {
-          for (let i = 0; i < count; i++) matched.add(r * FLOWERZ_SIZE + c + i)
+          for (let i = 0; i < count; i++) {
+            const matchIdx = r * FLOWERZ_SIZE + c + i
+            matched.add(matchIdx)
+            if (centers[matchIdx]) {
+              centerColors.set(matchIdx, centers[matchIdx]!)
+            }
+          }
         }
       }
     }
@@ -145,13 +235,19 @@ export function findMatches(cells: FlowerzCell[]): number[] {
           count++
         }
         if (count >= 3) {
-          for (let i = 0; i < count; i++) matched.add((r + i) * FLOWERZ_SIZE + c)
+          for (let i = 0; i < count; i++) {
+            const matchIdx = (r + i) * FLOWERZ_SIZE + c
+            matched.add(matchIdx)
+            if (centers[matchIdx]) {
+              centerColors.set(matchIdx, centers[matchIdx]!)
+            }
+          }
         }
       }
     }
   }
   
-  return [...matched]
+  return { indices: [...matched], centerColors }
 }
 
 /** Calculate match bonus based on quantity matched. */
@@ -166,23 +262,34 @@ function getMatchBonus(count: number): number {
 }
 
 /** Drop flowers from above to fill empty spaces, cascading until stable. */
-export function cascade(cells: FlowerzCell[]): FlowerzCell[] {
+export function cascade(cells: FlowerzCell[], centers: (FlowerzColor | null)[]): [FlowerzCell[], (FlowerzColor | null)[]] {
   const result = [...cells]
+  const resultCenters = [...centers]
   
   for (let col = 0; col < FLOWERZ_SIZE; col++) {
-    const column: FlowerzCell[] = []
+    const column: { cell: FlowerzCell; center: FlowerzColor | null }[] = []
     for (let row = 0; row < FLOWERZ_SIZE; row++) {
       const cell = result[row * FLOWERZ_SIZE + col]
-      if (cell !== null && cell !== 'stone') column.push(cell)
+      if (cell !== null && cell !== 'stone') {
+        column.push({ cell, center: resultCenters[row * FLOWERZ_SIZE + col] })
+      }
     }
     
     for (let row = 0; row < FLOWERZ_SIZE; row++) {
       if (result[row * FLOWERZ_SIZE + col] === 'stone') continue
-      result[row * FLOWERZ_SIZE + col] = row < FLOWERZ_SIZE - column.length ? null : column[row - (FLOWERZ_SIZE - column.length)]
+      const idx = row * FLOWERZ_SIZE + col
+      if (row < FLOWERZ_SIZE - column.length) {
+        result[idx] = null
+        resultCenters[idx] = null
+      } else {
+        const item = column[row - (FLOWERZ_SIZE - column.length)]
+        result[idx] = item.cell
+        resultCenters[idx] = item.center
+      }
     }
   }
   
-  return result
+  return [result, resultCenters]
 }
 
 /** Check if a cell can accept a placement (empty and not stone). */
@@ -195,12 +302,14 @@ export function nextLevel(game: FlowerzGame, random: Random = Math.random): Flow
   const nextLevelNum = game.level + 1
   // Start with the existing board (flowers that weren't cleared)
   const cells = [...game.cells]
+  const centers = [...game.centers]
   const { colors } = levelConfig(nextLevelNum)
   
   // Add stone blocks for new level
   const stones = getStonePositions(nextLevelNum)
   for (const idx of stones) {
     cells[idx] = 'stone'
+    centers[idx] = null
   }
   
   // Add 5 new initial flowers to the now-current board
@@ -209,12 +318,19 @@ export function nextLevel(game: FlowerzGame, random: Random = Math.random): Flow
     const idx = Math.floor(random() * cells.length)
     if (cells[idx] === null) {
       cells[idx] = randomColor(random, colors)
+      if (random() < 0.3) {
+        const otherColors = FLOWERZ_COLORS.filter(c => c !== cells[idx])
+        centers[idx] = randomColor(random, otherColors as readonly FlowerzColor[])
+      } else {
+        centers[idx] = null
+      }
       placed++
     }
   }
   
   return {
     cells,
+    centers,
     queue: newQueue(nextLevelNum, random),
     level: nextLevelNum,
     score: game.score,
@@ -229,6 +345,7 @@ export function placeFlower(game: FlowerzGame, index: number): FlowerzGame | nul
   if (game.over || !canPlaceFlower(game.cells, index) || game.queue.length === 0) return null
   
   let cells = [...game.cells]
+  let centers = [...game.centers]
   const queueItem = game.queue[0]
   const queue = game.queue.slice(1)
   const { colors } = levelConfig(game.level)
@@ -237,22 +354,51 @@ export function placeFlower(game: FlowerzGame, index: number): FlowerzGame | nul
   const toPlace = queueItem === 'butterfly' ? randomColor(() => Math.random(), colors) : queueItem
   
   cells[index] = toPlace
+  centers[index] = null  // New placed flowers have no center
   
-  // Clear matches repeatedly until stable
+  // Clear matches with cascade mechanics
   let totalCleared = 0
+  let cascadeCount = 0
+  let cascadeScore = 0
+  
   for (let iteration = 0; iteration < 10; iteration++) {
-    const matches = findMatches(cells)
-    if (!matches.length) break
+    const matchResult = findMatches(cells, centers)
+    if (!matchResult.indices.length) break
     
-    totalCleared += matches.length
-    for (const idx of matches) cells[idx] = null
+    cascadeCount++
+    const matched = matchResult.indices
+    totalCleared += matched.length
+    
+    // Process matches: if has center, transform to center color; otherwise clear
+    for (const idx of matched) {
+      const centerColor = centers[idx]
+      if (centerColor) {
+        // Transform to center color (single-color flower, no new center)
+        cells[idx] = centerColor
+        centers[idx] = null
+      } else {
+        // Clear the cell
+        cells[idx] = null
+        centers[idx] = null
+      }
+    }
+    
+    // Drop flowers and prepare for next cascade check
+    [cells, centers] = cascade(cells, centers)
+    
+    // Cascade bonus: multiply score by cascade depth
+    const bonus = getMatchBonus(matched.length) * (1 + cascadeCount * 0.5)
+    cascadeScore += bonus
   }
   
-  const bonus = getMatchBonus(totalCleared)
+  // Add base score and cascade bonus
   const baseScore = totalCleared * 10
-  const newScore = game.score + baseScore + bonus
+  const emptyBoard = !cells.some(c => c !== null && c !== 'stone')
+  const emptyBoardBonus = emptyBoard ? 1000 : 0  // Large bonus for clearing entire board
+  const newScore = game.score + baseScore + cascadeScore + emptyBoardBonus
+  
   const newMoves = game.moves + 1
-  const isFull = !cells.some((c, i) => c === null && cells[i] !== 'stone')
+  const isFull = !cells.some((c, idx) => c === null && cells[idx] !== 'stone')
   
   // Check if level is complete (all queued flowers placed)
   const levelComplete = queue.length === 0
@@ -260,6 +406,7 @@ export function placeFlower(game: FlowerzGame, index: number): FlowerzGame | nul
   
   return {
     cells,
+    centers,
     queue,
     level: game.level,
     score: newScore,

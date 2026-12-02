@@ -114,9 +114,12 @@ export function FlowerzGame() {
   const totalInQueue = game.queued + game.queue.length
   const queueRemaining = game.queue.length
 
-  function renderCell(cell: FlowerzCell) {
+  function renderCell(cell: FlowerzCell, _index: number) {
     if (cell === 'stone') return <StoneArt />
-    if (cell && cell !== 'butterfly') return <FlowerzArt color={cell} />
+    if (cell && cell !== 'butterfly') {
+      // Now game.centers[index] stores the center color if it exists
+      return <FlowerzArt color={cell} />
+    }
     return null
   }
 
@@ -124,7 +127,10 @@ export function FlowerzGame() {
     const row = Math.floor(i / FLOWERZ_SIZE) + 1
     const col = (i % FLOWERZ_SIZE) + 1
     if (cell === 'stone') return `Row ${row}, column ${col}: stone`
-    if (cell && cell !== 'butterfly') return `Row ${row}, column ${col}: ${cell} flower`
+    if (cell && cell !== 'butterfly') {
+      const hasCenter = game.centers[i] ? ` with ${game.centers[i]} center` : ''
+      return `Row ${row}, column ${col}: ${cell} flower${hasCenter}`
+    }
     return `Row ${row}, column ${col}: empty`
   }
 
@@ -184,7 +190,7 @@ export function FlowerzGame() {
                 onClick={() => click(i)}
                 disabled={game.over || cell === 'stone'}
               >
-                {renderCell(cell)}
+                {renderCell(cell, i)}
               </button>
             ))}
           </div>

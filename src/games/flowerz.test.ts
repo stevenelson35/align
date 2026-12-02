@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { canPlaceFlower, cascade, findMatches, newFlowerzGame, placeFlower, type FlowerzCell, FLOWERZ_SIZE } from './flowerz'
 
 const blank = (): FlowerzCell[] => Array(FLOWERZ_SIZE * FLOWERZ_SIZE).fill(null)
+const blankCenters = () => Array<null>(FLOWERZ_SIZE * FLOWERZ_SIZE).fill(null)
 const setup = (cells: FlowerzCell[]) => ({
   cells,
+  centers: blankCenters(),
   queue: ['red', 'blue'] as any,
   level: 1,
   score: 0,
@@ -20,29 +22,33 @@ describe('Flowerz', () => {
     expect(g.queue.length).toBeGreaterThan(0)
     expect(g.level).toBe(1)
     expect(g.score).toBe(0)
+    expect(g.centers).toHaveLength(FLOWERZ_SIZE * FLOWERZ_SIZE)
   })
 
   it('finds horizontal matches of 3+', () => {
     const cells = blank()
+    const centers = blankCenters()
     for (let i = 0; i < 5; i++) cells[i] = 'red'
-    const matches = findMatches(cells)
-    expect(matches).toContain(0)
-    expect(matches).toContain(1)
-    expect(matches).toContain(2)
+    const result = findMatches(cells, centers)
+    expect(result.indices).toContain(0)
+    expect(result.indices).toContain(1)
+    expect(result.indices).toContain(2)
   })
 
   it('finds vertical matches of 3+', () => {
     const cells = blank()
+    const centers = blankCenters()
     for (let i = 0; i < 5; i++) cells[i * FLOWERZ_SIZE] = 'blue'
-    const matches = findMatches(cells)
-    expect(matches).toHaveLength(5)
+    const result = findMatches(cells, centers)
+    expect(result.indices).toHaveLength(5)
   })
 
   it('cascades flowers down after clearing matches', () => {
     const cells = blank()
+    const centers = blankCenters()
     cells[0] = 'red'
     cells[FLOWERZ_SIZE] = 'blue'
-    const cascaded = cascade(cells)
+    const [cascaded] = cascade(cells, centers)
     expect(cascaded[FLOWERZ_SIZE * FLOWERZ_SIZE - 1 - FLOWERZ_SIZE + 1]).toBe('red')
     expect(cascaded[FLOWERZ_SIZE * FLOWERZ_SIZE - 1]).toBe('blue')
   })
@@ -78,3 +84,4 @@ describe('Flowerz', () => {
     expect(result?.over).toBe(true)
   })
 })
+
