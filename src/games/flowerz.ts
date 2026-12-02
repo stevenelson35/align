@@ -1,7 +1,7 @@
 export const FLOWERZ_SIZE = 7
 export const FLOWERZ_COLORS = ['blue', 'red', 'yellow', 'purple', 'pink', 'orange', 'green'] as const
 export type FlowerzColor = typeof FLOWERZ_COLORS[number]
-export type FlowerzCell = FlowerzColor | 'butterfly' | 'stone' | null
+export type FlowerzCell = FlowerzColor | { type: 'butterfly'; color: FlowerzColor } | 'stone' | null
 
 export interface FlowerzGame {
   cells: FlowerzCell[]
@@ -144,7 +144,7 @@ function addCornerRing(stones: Set<number>, cornerRow: number, cornerCol: number
 function newQueue(level: number, random: Random): FlowerzCell[] {
   const { colors, queueSize, butterflyChance } = levelConfig(level)
   return Array.from({ length: queueSize }, () => 
-    random() < butterflyChance ? 'butterfly' : randomColor(random, colors)
+    random() < butterflyChance ? { type: 'butterfly', color: randomColor(random, colors) } : randomColor(random, colors)
   )
 }
 
@@ -193,18 +193,26 @@ export function findMatches(cells: FlowerzCell[], centers: (FlowerzColor | null)
   const matched = new Set<number>()
   const centerColors = new Map<number, FlowerzColor>()
   
+  // Helper to get petal color (for butterfly objects, get the color; for strings, use directly)
+  const getPetalColor = (cell: FlowerzCell): FlowerzColor | null => {
+    if (!cell || cell === 'stone') return null
+    if (typeof cell === 'object' && cell.type === 'butterfly') return null // Butterflies don't match
+    if (typeof cell === 'string') return cell
+    return null
+  }
+  
   // Horizontal matches
   for (let r = 0; r < FLOWERZ_SIZE; r++) {
     for (let c = 0; c < FLOWERZ_SIZE; c++) {
       const idx = r * FLOWERZ_SIZE + c
       const cell = cells[idx]
-      if (!cell || typeof cell !== 'string' || cell === 'butterfly' || cell === 'stone') continue
+      const petalColor = getPetalColor(cell)
+      if (!petalColor) continue
       
-      if (c === 0 || cells[r * FLOWERZ_SIZE + c - 1] !== cell) {
+      if (c === 0 || getPetalColor(cells[r * FLOWERZ_SIZE + c - 1]) !== petalColor) {
         let count = 1
         while (c + count < FLOWERZ_SIZE) {
-          const next = cells[r * FLOWERZ_SIZE + c + count]
-          if (next !== cell) break
+          if (getPetalColor(cells[r * FLOWERZ_SIZE + c + count]) !== petalColor) break
           count++
         }
         if (count >= 3) {
@@ -225,13 +233,13 @@ export function findMatches(cells: FlowerzCell[], centers: (FlowerzColor | null)
     for (let r = 0; r < FLOWERZ_SIZE; r++) {
       const idx = r * FLOWERZ_SIZE + c
       const cell = cells[idx]
-      if (!cell || typeof cell !== 'string' || cell === 'butterfly' || cell === 'stone') continue
+      const petalColor = getPetalColor(cell)
+      if (!petalColor) continue
       
-      if (r === 0 || cells[(r - 1) * FLOWERZ_SIZE + c] !== cell) {
+      if (r === 0 || getPetalColor(cells[(r - 1) * FLOWERZ_SIZE + c]) !== petalColor) {
         let count = 1
         while (r + count < FLOWERZ_SIZE) {
-          const next = cells[(r + count) * FLOWERZ_SIZE + c]
-          if (next !== cell) break
+          if (getPetalColor(cells[(r + count) * FLOWERZ_SIZE + c]) !== petalColor) break
           count++
         }
         if (count >= 3) {
@@ -342,19 +350,55 @@ export function nextLevel(game: FlowerzGame, random: Random = Math.random): Flow
 }
 
 export function placeFlower(game: FlowerzGame, index: number): FlowerzGame | null {
-  if (game.over || !canPlaceFlower(game.cells, index) || game.queue.length === 0) return null
+  if (game.over || game.queue.length === 0) return null
   
   let cells = [...game.cells]
   let centers = [...game.centers]
-  const queueItem = game.queue[0]
+  const queueItem = game.queue[0]!  // We checked queue.length above
   const queue = game.queue.slice(1)
-  const { colors } = levelConfig(game.level)
   
-  // Handle butterfly: change queued item to a random color
-  const toPlace = queueItem === 'butterfly' ? randomColor(() => Math.random(), colors) : queueItem
+  // Extract butterfly color if it's a butterfly
+  let butterflyColor: FlowerzColor | null = null
+  if (typeof queueItem === 'object' && queueItem.type === 'butterfly') {
+    butterflyColor = queueItem.color
+  }
   
-  cells[index] = toPlace
-  centers[index] = null  // New placed flowers have no center
+  const currentCell = cells[index]
+  
+  // Case 1: Butterfly placed on empty cell - create a flower of butterfly's color
+  if (butterflyColor && currentCell === null) {
+    cells[index] = butterflyColor
+    centers[index] = null
+    if (Math.random() < 0.3) {
+      const otherColors = FLOWERZ_COLORS.filter(c => c !== butterflyColor)
+      centers[index] = randomColor(() => Math.random(), otherColors as readonly FlowerzColor[])
+    }
+  }
+  // Case 2: Butterfly placed on existing flower - change flower to butterfly's color
+  else if (butterflyColor && currentCell && typeof currentCell === 'string' && currentCell !== 'stone') {
+    cells[index] = butterflyColor
+    centers[index] = null
+  }
+  // Case 3: Regular flower placed on empty cell
+  else if (!butterflyColor && currentCell === null) {
+    const flowerColor = queueItem as FlowerzColor
+    cells[index] = flowerColor
+    // 30% chance for a flower to have a different center color
+    if (Math.random() < 0.3) {
+      const otherColors = FLOWERZ_COLORS.filter(c => c !== flowerColor)
+      centers[index] = randomColor(() => Math.random(), otherColors as readonly FlowerzColor[])
+    } else {
+      centers[index] = null
+    }
+  }
+  // Case 4: Can't place on occupied cell
+  else if (!butterflyColor && currentCell !== null) {
+    return null
+  }
+  // Case 5: Butterfly can't be placed on stone
+  else if (butterflyColor && currentCell === 'stone') {
+    return null
+  }
   
   // Clear matches with cascade mechanics
   let totalCleared = 0

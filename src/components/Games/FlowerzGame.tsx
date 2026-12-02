@@ -1,18 +1,20 @@
 import { useState } from 'react'
 import { FLOWERZ_SIZE, newFlowerzGame, placeFlower, nextLevel, getLevelColors, type FlowerzColor, type FlowerzGame, type FlowerzCell } from '../../games/flowerz'
 
-const FLOWERZ_COLORS: Record<FlowerzColor, { petal: string; center: string }> = {
-  blue: { petal: '#0066ff', center: '#ffff00' },
-  red: { petal: '#ff3333', center: '#fffacd' },
-  yellow: { petal: '#ffdd00', center: '#8b4513' },
-  purple: { petal: '#bb33ff', center: '#ffff77' },
-  pink: { petal: '#ff66dd', center: '#ff1493' },
-  orange: { petal: '#ff7700', center: '#ffe5a1' },
-  green: { petal: '#00dd00', center: '#ffff99' },
+const FLOWERZ_COLORS: Record<FlowerzColor, string> = {
+  blue: '#0066ff',
+  red: '#ff3333',
+  yellow: '#ffdd00',
+  purple: '#bb33ff',
+  pink: '#ff66dd',
+  orange: '#ff7700',
+  green: '#00dd00',
 }
 
-function FlowerzArt({ color }: { color: FlowerzColor }) {
-  const { petal, center } = FLOWERZ_COLORS[color]
+function FlowerzArt({ petalColor, centerColor }: { petalColor: FlowerzColor; centerColor?: FlowerzColor }) {
+  const petal = FLOWERZ_COLORS[petalColor]
+  const center = centerColor ? FLOWERZ_COLORS[centerColor] : petal
+  
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true">
       {Array.from({ length: 8 }, (_, i) => (
@@ -24,14 +26,14 @@ function FlowerzArt({ color }: { color: FlowerzColor }) {
 }
 
 function ButterflyArt({ color }: { color: FlowerzColor }) {
-  const { petal } = FLOWERZ_COLORS[color]
+  const wingColor = FLOWERZ_COLORS[color]
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true">
       {/* Butterfly wings */}
-      <ellipse cx="16" cy="16" rx="8" ry="12" fill={petal} opacity="0.8" />
-      <ellipse cx="32" cy="16" rx="8" ry="12" fill={petal} opacity="0.8" />
-      <ellipse cx="12" cy="28" rx="6" ry="8" fill={petal} opacity="0.6" />
-      <ellipse cx="36" cy="28" rx="6" ry="8" fill={petal} opacity="0.6" />
+      <ellipse cx="16" cy="16" rx="8" ry="12" fill={wingColor} opacity="0.8" />
+      <ellipse cx="32" cy="16" rx="8" ry="12" fill={wingColor} opacity="0.8" />
+      <ellipse cx="12" cy="28" rx="6" ry="8" fill={wingColor} opacity="0.6" />
+      <ellipse cx="36" cy="28" rx="6" ry="8" fill={wingColor} opacity="0.6" />
       {/* Body */}
       <circle cx="24" cy="24" r="4" fill="#333" />
       <circle cx="24" cy="18" r="2" fill="#333" />
@@ -114,11 +116,15 @@ export function FlowerzGame() {
   const totalInQueue = game.queued + game.queue.length
   const queueRemaining = game.queue.length
 
-  function renderCell(cell: FlowerzCell, _index: number) {
+  function renderCell(cell: FlowerzCell, index: number) {
+    if (!cell) return null
     if (cell === 'stone') return <StoneArt />
-    if (cell && cell !== 'butterfly') {
-      // Now game.centers[index] stores the center color if it exists
-      return <FlowerzArt color={cell} />
+    if (typeof cell === 'object' && cell.type === 'butterfly') {
+      return <ButterflyArt color={cell.color} />
+    }
+    if (typeof cell === 'string') {
+      const centerColor = game.centers[index]
+      return <FlowerzArt petalColor={cell} centerColor={centerColor ?? undefined} />
     }
     return null
   }
@@ -126,8 +132,12 @@ export function FlowerzGame() {
   function getCellAriaLabel(cell: FlowerzCell, i: number): string {
     const row = Math.floor(i / FLOWERZ_SIZE) + 1
     const col = (i % FLOWERZ_SIZE) + 1
+    if (!cell) return `Row ${row}, column ${col}: empty`
     if (cell === 'stone') return `Row ${row}, column ${col}: stone`
-    if (cell && cell !== 'butterfly') {
+    if (typeof cell === 'object' && cell.type === 'butterfly') {
+      return `Row ${row}, column ${col}: ${cell.color} butterfly`
+    }
+    if (typeof cell === 'string') {
       const hasCenter = game.centers[i] ? ` with ${game.centers[i]} center` : ''
       return `Row ${row}, column ${col}: ${cell} flower${hasCenter}`
     }
@@ -165,12 +175,12 @@ export function FlowerzGame() {
               <>
                 <div className="next-label">Next</div>
                 <div className="next-flower">
-                  {nextFlower === 'butterfly' ? (
-                    <ButterflyArt color="blue" />
+                  {typeof nextFlower === 'object' && nextFlower.type === 'butterfly' ? (
+                    <ButterflyArt color={nextFlower.color} />
                   ) : nextFlower === 'stone' ? (
                     <StoneArt />
                   ) : (
-                    <FlowerzArt color={nextFlower} />
+                    <FlowerzArt petalColor={nextFlower as FlowerzColor} />
                   )}
                 </div>
                 <div className="next-count">{queueRemaining}</div>
@@ -198,7 +208,7 @@ export function FlowerzGame() {
           <div className="flowerz-color-palette">
             {levelColors.map((color) => (
               <div key={color} className="flowerz-palette-item">
-                <FlowerzArt color={color} />
+                <FlowerzArt petalColor={color} />
               </div>
             ))}
           </div>
