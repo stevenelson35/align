@@ -69,6 +69,8 @@ function getShape(type: Tetromino, rotation: number): number[][] {
   return shape
 }
 
+export { getShape }
+
 function rotateClockwise(grid: number[][]): number[][] {
   const result = grid.map(() => [0, 0, 0, 0])
   for (let y = 0; y < 4; y++) {
@@ -172,9 +174,20 @@ export function rotatePiece(game: TetrisGame, clockwise: boolean): TetrisGame {
   if (!game.current || game.gameOver || game.paused) return game
   const newRotation = clockwise ? (game.current.rotation + 1) % 4 : (game.current.rotation + 3) % 4
   const shape = getShape(game.current.type, newRotation)
+  
+  // Try rotation at current position first
   if (canPlace(game.board, { ...game.current, rotation: newRotation }, shape)) {
     return { ...game, current: { ...game.current, rotation: newRotation } }
   }
+  
+  // If rotation doesn't fit, try shifting left/right to fit (wall kick)
+  for (let dx = -2; dx <= 2; dx++) {
+    if (dx === 0) continue // already tried
+    if (canPlace(game.board, { ...game.current, rotation: newRotation, x: game.current.x + dx }, shape)) {
+      return { ...game, current: { ...game.current, rotation: newRotation, x: game.current.x + dx } }
+    }
+  }
+  
   return game
 }
 

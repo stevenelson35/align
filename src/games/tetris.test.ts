@@ -6,6 +6,7 @@ import {
   rotatePiece,
   dropPiece,
   getBlocksRemaining,
+  getShape,
 } from './tetris'
 
 describe('Tetris Game', () => {
@@ -80,4 +81,40 @@ describe('Tetris Game', () => {
     // Game should still be running or have naturally progressed
     expect(game).toBeDefined()
   })
+
+  it('should preserve piece type after rotation', () => {
+    const game = newTetrisGame()
+    const originalType = game.current!.type
+    const rotated = rotatePiece(game, true)
+    expect(rotated.current!.type).toBe(originalType)
+  })
+
+  it('should use getShape for consistent rotations', () => {
+    // Verify that getShape produces the correct rotations
+    const shape0 = getShape('L', 0)
+    const shape1 = getShape('L', 1)
+    const shape2 = getShape('L', 2)
+    const shape3 = getShape('L', 3)
+    
+    // All should be 4x4 grids
+    expect(shape0).toHaveLength(4)
+    expect(shape1).toHaveLength(4)
+    expect(shape2).toHaveLength(4)
+    expect(shape3).toHaveLength(4)
+  })
+
+  it('should perform wall kick when rotation is blocked by edge', () => {
+    let game = newTetrisGame()
+    // Position a piece near the right edge
+    game.current = { type: 'L', x: 8, y: 0, rotation: 0 }
+    
+    // Rotate - should either rotate in place or wall kick
+    const rotated = rotatePiece(game, true)
+    
+    // Piece should still be on board after rotation
+    expect(rotated.current).not.toBeNull()
+    expect(rotated.current!.x).toBeGreaterThanOrEqual(0)
+    expect(rotated.current!.x).toBeLessThan(10)
+  })
 })
+

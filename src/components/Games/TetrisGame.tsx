@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { dropPiece, getBlocksRemaining, getLevelSpeed, movePiece, newTetrisGame, rotatePiece, stepGame, type Cell, type TetrisGame, BOARD_WIDTH, type Tetromino, type Color } from '../../games/tetris'
+import { dropPiece, getBlocksRemaining, getLevelSpeed, getShape, movePiece, newTetrisGame, rotatePiece, stepGame, type Cell, type TetrisGame, BOARD_WIDTH, type Tetromino, type Color } from '../../games/tetris'
 import { GameOutcome } from './GameOutcome'
 import { Icon } from '../UI/Icon'
 
@@ -14,54 +14,7 @@ const TETROMINO_COLORS: Record<Tetromino, Color> = {
 }
 
 function TetrisBoard({ game }: { game: TetrisGame }) {
-  const shape = game.current ? (() => {
-    const rot = game.current.rotation
-    switch (game.current.type) {
-      case 'I': return rot === 0 || rot === 2 ? [[0, 0, 0, 0], [1, 1, 1, 1], [0, 0, 0, 0], [0, 0, 0, 0]] : [[0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0]]
-      case 'O': return [[1, 1, 0, 0], [1, 1, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
-      case 'T': {
-        const rotations = [
-          [[0, 1, 0, 0], [1, 1, 1, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
-          [[0, 1, 0, 0], [0, 1, 1, 0], [0, 1, 0, 0], [0, 0, 0, 0]],
-          [[0, 0, 0, 0], [1, 1, 1, 0], [0, 1, 0, 0], [0, 0, 0, 0]],
-          [[0, 1, 0, 0], [1, 1, 0, 0], [0, 1, 0, 0], [0, 0, 0, 0]],
-        ]
-        return rotations[rot % 4]
-      }
-      case 'S': {
-        const rotations = [
-          [[0, 1, 1, 0], [1, 1, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
-          [[0, 1, 0, 0], [0, 1, 1, 0], [0, 0, 1, 0], [0, 0, 0, 0]],
-        ]
-        return rotations[rot % 2]
-      }
-      case 'Z': {
-        const rotations = [
-          [[1, 1, 0, 0], [0, 1, 1, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
-          [[0, 0, 1, 0], [0, 1, 1, 0], [0, 1, 0, 0], [0, 0, 0, 0]],
-        ]
-        return rotations[rot % 2]
-      }
-      case 'L': {
-        const rotations = [
-          [[1, 0, 0, 0], [1, 1, 1, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
-          [[0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 1, 0], [0, 0, 0, 0]],
-          [[0, 0, 0, 0], [1, 1, 1, 0], [0, 0, 1, 0], [0, 0, 0, 0]],
-          [[1, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0], [0, 0, 0, 0]],
-        ]
-        return rotations[rot % 4]
-      }
-      case 'J': {
-        const rotations = [
-          [[0, 0, 1, 0], [1, 1, 1, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
-          [[0, 1, 0, 0], [0, 1, 1, 0], [0, 1, 0, 0], [0, 0, 0, 0]],
-          [[0, 0, 0, 0], [1, 1, 1, 0], [1, 0, 0, 0], [0, 0, 0, 0]],
-          [[0, 1, 0, 0], [1, 1, 0, 0], [0, 1, 0, 0], [0, 0, 0, 0]],
-        ]
-        return rotations[rot % 4]
-      }
-    }
-  })() : null
+  const shape = game.current ? getShape(game.current.type, game.current.rotation) : null
 
   // Create cell data that includes color for current piece
   const cells: (Cell | { type: 'current'; color: string })[] = [...game.board.cells]
