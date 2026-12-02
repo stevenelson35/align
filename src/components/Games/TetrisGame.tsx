@@ -197,7 +197,9 @@ export function TetrisGame() {
     if (!isActive) return
     setGame(s => {
       if (s.gameOver) return s
-      const updated = dropPiece(s)
+      let updated = dropPiece(s)
+      // After dropping to bottom, place the piece and get next one
+      updated = stepGame(updated)
       localStorage.setItem('align-tetris-saved', JSON.stringify(updated))
       setHasMadeMove(true)
       return updated
@@ -232,6 +234,7 @@ export function TetrisGame() {
           case ' ':
             e.preventDefault()
             updated = dropPiece(s)
+            updated = stepGame(updated)
             break
         }
         if (updated !== s) {
@@ -285,11 +288,11 @@ export function TetrisGame() {
           
           <div className="tetris-controls-wrapper">
             <div className="tetris-controls">
-              {/* Row 1: CCW (2 cells) | spaces | CW (2 cells) | spaces */}
-              <button type="button" className="tetris-btn tetris-btn-sm tetris-btn-span-2" onClick={() => handleRotateClick(false)} disabled={game.gameOver} title="Rotate CCW (Z)">↺</button>
+              {/* Row 1: spaces | CW (2 cells) | CCW (2 cells) | spaces */}
               <div></div>
               <div></div>
               <button type="button" className="tetris-btn tetris-btn-sm tetris-btn-span-2" onClick={() => handleRotateClick(true)} disabled={game.gameOver} title="Rotate CW (X)">↻</button>
+              <button type="button" className="tetris-btn tetris-btn-sm tetris-btn-span-2" onClick={() => handleRotateClick(false)} disabled={game.gameOver} title="Rotate CCW (Z)">↺</button>
               <div></div>
               <div></div>
               
@@ -303,9 +306,7 @@ export function TetrisGame() {
               
               {/* Row 3: spaces | Drop (4 cells) | spaces */}
               <div></div>
-              <div></div>
               <button type="button" className="tetris-btn tetris-btn-drop-wide tetris-btn-span-4" onClick={() => handleDropClick()} disabled={game.gameOver} title="Drop (Space)">Drop</button>
-              <div></div>
               <div></div>
             </div>
           </div>
