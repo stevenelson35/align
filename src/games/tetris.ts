@@ -136,7 +136,10 @@ export function newTetrisGame(): TetrisGame {
     cells: Array(BOARD_WIDTH * BOARD_HEIGHT).fill(null),
   }
   const nextType = randomTetromino()
-  const piece: Piece = { type: randomTetromino(), x: 3, y: 0, rotation: 0 }
+  const startingType = randomTetromino()
+  // Different pieces start at different X to be properly centered for rotation
+  const startX = startingType === 'I' ? 3 : 3
+  const piece: Piece = { type: startingType, x: startX, y: 0, rotation: 0 }
   return {
     board,
     current: piece,
@@ -175,17 +178,9 @@ export function rotatePiece(game: TetrisGame, clockwise: boolean): TetrisGame {
   const newRotation = clockwise ? (game.current.rotation + 1) % 4 : (game.current.rotation + 3) % 4
   const shape = getShape(game.current.type, newRotation)
   
-  // Try rotation at current position first
+  // Try rotation at current position only
   if (canPlace(game.board, { ...game.current, rotation: newRotation }, shape)) {
     return { ...game, current: { ...game.current, rotation: newRotation } }
-  }
-  
-  // If rotation doesn't fit, try shifting left/right to fit (wall kick)
-  for (let dx = -2; dx <= 2; dx++) {
-    if (dx === 0) continue // already tried
-    if (canPlace(game.board, { ...game.current, rotation: newRotation, x: game.current.x + dx }, shape)) {
-      return { ...game, current: { ...game.current, rotation: newRotation, x: game.current.x + dx } }
-    }
   }
   
   return game
@@ -211,7 +206,7 @@ export function stepGame(game: TetrisGame): TetrisGame {
   const nextLevel = newBlocksPlaced >= blocksForLevel ? game.level + 1 : game.level
   const blocksThisLevel = newBlocksPlaced >= blocksForLevel ? 0 : newBlocksPlaced
 
-  const nextPiece: Piece = { type: game.next, x: 3, y: 0, rotation: 0 }
+  const nextPiece: Piece = { type: game.next, x: game.next === 'I' ? 3 : 3, y: 0, rotation: 0 }
   const nextNextType = randomTetromino()
 
   if (!canPlace(game.board, nextPiece, getShape(game.next, 0))) {

@@ -262,23 +262,17 @@ export function TetrisGame() {
           
           <div className="tetris-controls-wrapper">
             <div className="tetris-controls">
-              {/* Row 1: spaces | CW (2 cells) | CCW (2 cells) | spaces */}
+              {/* Row 1: space | CCW (1) | space | Left (1) | Right (1) | space | CW (1) | space */}
               <div></div>
+              <button type="button" className="tetris-btn tetris-btn-sm" onClick={() => handleRotateClick(false)} disabled={game.gameOver} title="Rotate CCW (Z)">↺</button>
               <div></div>
-              <button type="button" className="tetris-btn tetris-btn-sm tetris-btn-span-2" onClick={() => handleRotateClick(true)} disabled={game.gameOver} title="Rotate CW (X)">↻</button>
-              <button type="button" className="tetris-btn tetris-btn-sm tetris-btn-span-2" onClick={() => handleRotateClick(false)} disabled={game.gameOver} title="Rotate CCW (Z)">↺</button>
+              <button type="button" className="tetris-btn" onClick={() => handleMovePieceClick(-1)} disabled={game.gameOver} title="Move Left (A)"><Icon name="chevron-left" /></button>
+              <button type="button" className="tetris-btn" onClick={() => handleMovePieceClick(1)} disabled={game.gameOver} title="Move Right (D)"><Icon name="chevron-right" /></button>
               <div></div>
-              <div></div>
-              
-              {/* Row 2: spaces | Left (2 cells) | Right (2 cells) | spaces */}
-              <div></div>
-              <div></div>
-              <button type="button" className="tetris-btn tetris-btn-span-2" onClick={() => handleMovePieceClick(-1)} disabled={game.gameOver} title="Move Left (A)"><Icon name="chevron-left" /></button>
-              <button type="button" className="tetris-btn tetris-btn-span-2" onClick={() => handleMovePieceClick(1)} disabled={game.gameOver} title="Move Right (D)"><Icon name="chevron-right" /></button>
-              <div></div>
+              <button type="button" className="tetris-btn tetris-btn-sm" onClick={() => handleRotateClick(true)} disabled={game.gameOver} title="Rotate CW (X)">↻</button>
               <div></div>
               
-              {/* Row 3: space | Drop (4 cells) | space */}
+              {/* Row 2: space | space | Drop (4 cells) | space | space */}
               <div></div>
               <div></div>
               <button type="button" className="tetris-btn tetris-btn-drop-wide tetris-btn-span-4" onClick={() => handleDropClick()} disabled={game.gameOver} title="Drop (Space)">Drop</button>
