@@ -125,7 +125,7 @@ export function TetrisGame() {
   })
   const [isActive, setIsActive] = useState(false)
   const [hasMadeMove, setHasMadeMove] = useState(false)
-  const stepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const stepIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const hasSavedGame = !!localStorage.getItem('align-tetris-saved')
   const speed = useMemo(() => getLevelSpeed(game.level), [game.level])
@@ -133,16 +133,17 @@ export function TetrisGame() {
 
   useEffect(() => {
     if (!isActive || game.gameOver) {
-      if (stepTimerRef.current) clearTimeout(stepTimerRef.current)
+      if (stepIntervalRef.current) clearInterval(stepIntervalRef.current)
       return
     }
 
-    stepTimerRef.current = setTimeout(() => {
+    // Set up recurring interval to step the game
+    stepIntervalRef.current = setInterval(() => {
       setGame(s => stepGame(s))
     }, speed)
 
     return () => {
-      if (stepTimerRef.current) clearTimeout(stepTimerRef.current)
+      if (stepIntervalRef.current) clearInterval(stepIntervalRef.current)
     }
   }, [isActive, game.gameOver, speed])
 
