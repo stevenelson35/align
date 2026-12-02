@@ -1,7 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { dropPiece, getBlocksRemaining, getLevelSpeed, movePiece, newTetrisGame, rotatePiece, stepGame, type Cell, type TetrisGame, BOARD_WIDTH } from '../../games/tetris'
+import { dropPiece, getBlocksRemaining, getLevelSpeed, movePiece, newTetrisGame, rotatePiece, stepGame, type Cell, type TetrisGame, BOARD_WIDTH, type Tetromino, type Color } from '../../games/tetris'
 import { GameOutcome } from './GameOutcome'
 import { Icon } from '../UI/Icon'
+
+const TETROMINO_COLORS: Record<Tetromino, Color> = {
+  I: 'cyan',
+  O: 'yellow',
+  T: 'purple',
+  S: 'green',
+  Z: 'red',
+  L: 'blue',
+  J: 'orange',
+}
 
 function TetrisBoard({ game }: { game: TetrisGame }) {
   const shape = game.current ? (() => {
@@ -65,7 +75,7 @@ function TetrisBoard({ game }: { game: TetrisGame }) {
           if (boardX >= 0 && boardX < BOARD_WIDTH && boardY >= 0 && boardY < game.board.height) {
             const idx = boardY * BOARD_WIDTH + boardX
             if (idx >= 0 && idx < cells.length) {
-              cells[idx] = { type: 'current', color: game.current.type }
+              cells[idx] = { type: 'current', color: TETROMINO_COLORS[game.current.type] }
             }
           }
         }
