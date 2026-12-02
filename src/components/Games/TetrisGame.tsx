@@ -53,14 +53,20 @@ function TetrisBoard({ game }: { game: TetrisGame }) {
     }
   })() : null
 
-  const cells: (Cell | 'current')[] = [...game.board.cells]
+  // Create cell data that includes color for current piece
+  const cells: (Cell | { type: 'current'; color: string })[] = [...game.board.cells]
   if (game.current && shape) {
     for (let y = 0; y < 4; y++) {
       for (let x = 0; x < 4; x++) {
         if (shape[y][x]) {
-          const idx = (game.current.y + y) * BOARD_WIDTH + (game.current.x + x)
-          if (idx >= 0 && idx < cells.length) {
-            cells[idx] = 'current'
+          const boardX: number = game.current.x + x
+          const boardY: number = game.current.y + y
+          // Only mark as current if within visible board bounds
+          if (boardX >= 0 && boardX < BOARD_WIDTH && boardY >= 0 && boardY < game.board.height) {
+            const idx = boardY * BOARD_WIDTH + boardX
+            if (idx >= 0 && idx < cells.length) {
+              cells[idx] = { type: 'current', color: game.current.type }
+            }
           }
         }
       }
@@ -69,18 +75,23 @@ function TetrisBoard({ game }: { game: TetrisGame }) {
 
   return (
     <div className="tetris-board" style={{ gridTemplateColumns: `repeat(${BOARD_WIDTH}, minmax(0, 1fr))` }}>
-      {cells.map((cell, i) => (
-        <div
-          key={i}
-          className={`tetris-cell ${
-            cell === 'current'
-              ? 'current'
-              : cell
-                ? `filled color-${cell.color}`
-                : ''
-          }`}
-        />
-      ))}
+      {cells.map((cell, i) => {
+        const isOutOfBounds = i % BOARD_WIDTH >= BOARD_WIDTH
+        let className = 'tetris-cell'
+        
+        const cellObj = cell as any
+        if (typeof cell === 'object' && cell !== null) {
+          if ('type' in cellObj && cellObj.type === 'current') {
+            className += ` current color-${cellObj.color}`
+          } else if ('color' in cellObj) {
+            className += ` filled color-${cellObj.color}`
+          }
+        }
+        
+        if (isOutOfBounds) className += ' out-of-bounds'
+        
+        return <div key={i} className={className} />
+      })}
     </div>
   )
 }
@@ -129,7 +140,7 @@ export function TetrisGame() {
 
   const hasSavedGame = !!localStorage.getItem('align-tetris-saved')
   const speed = useMemo(() => getLevelSpeed(game.level), [game.level])
-  const blocksRemaining = useMemo(() => getBlocksRemaining(game), [game.blocksPlacedThisLevel, game.level])
+  const blocksRemaining = useMemo(() => getBlocksRemaining(game), [game])
 
   useEffect(() => {
     if (!isActive || game.gameOver) {
@@ -304,9 +315,11 @@ export function TetrisGame() {
               <div></div>
               <div></div>
               
-              {/* Row 3: spaces | Drop (4 cells) | spaces */}
+              {/* Row 3: space | Drop (4 cells) | space */}
+              <div></div>
               <div></div>
               <button type="button" className="tetris-btn tetris-btn-drop-wide tetris-btn-span-4" onClick={() => handleDropClick()} disabled={game.gameOver} title="Drop (Space)">Drop</button>
+              <div></div>
               <div></div>
             </div>
           </div>
