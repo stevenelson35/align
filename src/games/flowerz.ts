@@ -400,7 +400,7 @@ export function placeFlower(game: FlowerzGame, index: number): FlowerzGame | nul
     return null
   }
   
-  // Clear matches with cascade mechanics
+  // Clear matches with cascade mechanics (no gravity - just match/transform in place)
   let totalCleared = 0
   let cascadeCount = 0
   let cascadeScore = 0
@@ -427,9 +427,7 @@ export function placeFlower(game: FlowerzGame, index: number): FlowerzGame | nul
       }
     }
     
-    // Drop flowers and prepare for next cascade check
-    [cells, centers] = cascade(cells, centers)
-    
+    // No gravity/cascade dropping - just check for new matches in place
     // Cascade bonus: multiply score by cascade depth
     const bonus = getMatchBonus(matched.length) * (1 + cascadeCount * 0.5)
     cascadeScore += bonus

@@ -206,11 +206,26 @@ export function FlowerzGame() {
           </div>
 
           <div className="flowerz-color-palette">
+            <div className="palette-label">Colors in this level:</div>
             {levelColors.map((color) => (
-              <div key={color} className="flowerz-palette-item">
+              <div key={`${color}-single`} className="flowerz-palette-item" title={`${color} flower`}>
                 <FlowerzArt petalColor={color} />
               </div>
             ))}
+            {levelColors.length > 1 && (
+              <>
+                <div className="palette-label" style={{ marginLeft: '1em' }}>With centers:</div>
+                {levelColors.map((color) => {
+                  // Pick a contrasting center color for the example
+                  const centerColor = levelColors[(levelColors.indexOf(color) + 1) % levelColors.length]
+                  return (
+                    <div key={`${color}-center`} className="flowerz-palette-item" title={`${color} with ${centerColor} center`}>
+                      <FlowerzArt petalColor={color} centerColor={centerColor} />
+                    </div>
+                  )
+                })}
+              </>
+            )}
           </div>
 
           <div className="flowerz-buttons">
