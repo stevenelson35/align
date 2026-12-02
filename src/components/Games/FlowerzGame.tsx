@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FLOWERZ_SIZE, newFlowerzGame, placeFlower, nextLevel, getLevelColors, type FlowerzColor, type FlowerzGame, type FlowerzCell } from '../../games/flowerz'
+import { FLOWERZ_SIZE, FLOWERZ_COLORS as ALL_FLOWERZ_COLORS, newFlowerzGame, placeFlower, nextLevel, getLevelColors, type FlowerzColor, type FlowerzGame, type FlowerzCell } from '../../games/flowerz'
 
 const FLOWERZ_COLORS: Record<FlowerzColor, string> = {
   blue: '#0066ff',
@@ -206,26 +206,22 @@ export function FlowerzGame() {
           </div>
 
           <div className="flowerz-color-palette">
-            <div className="palette-label">Colors in this level:</div>
-            {levelColors.map((color) => (
-              <div key={`${color}-single`} className="flowerz-palette-item" title={`${color} flower`}>
-                <FlowerzArt petalColor={color} />
-              </div>
-            ))}
-            {levelColors.length > 1 && (
-              <>
-                <div className="palette-label" style={{ marginLeft: '1em' }}>With centers:</div>
-                {levelColors.map((color) => {
-                  // Pick a contrasting center color for the example
-                  const centerColor = levelColors[(levelColors.indexOf(color) + 1) % levelColors.length]
-                  return (
-                    <div key={`${color}-center`} className="flowerz-palette-item" title={`${color} with ${centerColor} center`}>
-                      <FlowerzArt petalColor={color} centerColor={centerColor} />
-                    </div>
-                  )
-                })}
-              </>
-            )}
+            <div className="palette-label">Available colors:</div>
+            <div className="palette-grid">
+              {ALL_FLOWERZ_COLORS.map((color) => {
+                const isActive = levelColors.includes(color)
+                return (
+                  <div 
+                    key={color}
+                    className="flowerz-palette-item" 
+                    title={isActive ? `${color} (active)` : `${color} (inactive)`}
+                    style={{ opacity: isActive ? 1 : 0.3 }}
+                  >
+                    <FlowerzArt petalColor={color} />
+                  </div>
+                )
+              })}
+            </div>
           </div>
 
           <div className="flowerz-buttons">

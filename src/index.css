@@ -8058,26 +8058,39 @@ a.entry-title .icon:last-child {
 .flowerz-cell svg { width: 80%; height: 80%; }
 .flowerz-cell:disabled { cursor: not-allowed; opacity: 0.6; }
 
-.flowerz-color-palette { 
-  display: flex; 
-  gap: 0.4rem; 
-  justify-content: center; 
-  flex-wrap: wrap; 
-  width: 280px; 
-  padding: 0.6rem; 
-  background: #f9f5fc; 
-  border-radius: 8px; 
-  margin-bottom: 0.6rem;
+.flowerz-color-palette {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.8rem;
+  background: #f9f5fc;
+  border-radius: 8px;
+  margin-bottom: 0.8rem;
 }
-.flowerz-palette-item { 
-  width: 40px; 
-  height: 40px; 
-  display: flex; 
-  align-items: center; 
-  justify-content: center; 
-  border-radius: 6px; 
-  background: white; 
+.flowerz-color-palette .palette-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #6b4a7e;
+  margin: 0;
+}
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 280px;
+}
+.flowerz-palette-item {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: white;
   border: 1px solid #dcc8e8;
+  transition: opacity 0.2s ease;
 }
 .flowerz-palette-item svg { 
   width: 32px; 

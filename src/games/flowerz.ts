@@ -192,64 +192,63 @@ export function newFlowerzGame(random: Random = Math.random): FlowerzGame {
 export function findMatches(cells: FlowerzCell[], centers: (FlowerzColor | null)[]): { indices: number[]; centerColors: Map<number, FlowerzColor> } {
   const matched = new Set<number>()
   const centerColors = new Map<number, FlowerzColor>()
+  const visited = new Set<number>()
   
-  // Helper to get petal color (for butterfly objects, get the color; for strings, use directly)
+  // Helper to get petal color
   const getPetalColor = (cell: FlowerzCell): FlowerzColor | null => {
     if (!cell || cell === 'stone') return null
-    if (typeof cell === 'object' && cell.type === 'butterfly') return null // Butterflies don't match
+    if (typeof cell === 'object' && cell.type === 'butterfly') return null
     if (typeof cell === 'string') return cell
     return null
   }
   
-  // Horizontal matches
-  for (let r = 0; r < FLOWERZ_SIZE; r++) {
-    for (let c = 0; c < FLOWERZ_SIZE; c++) {
-      const idx = r * FLOWERZ_SIZE + c
-      const cell = cells[idx]
-      const petalColor = getPetalColor(cell)
-      if (!petalColor) continue
+  // Flood fill to find all connected flowers of the same petal color
+  const floodFill = (startIdx: number, color: FlowerzColor): Set<number> => {
+    const region = new Set<number>()
+    const queue: number[] = [startIdx]
+    visited.add(startIdx)
+    
+    while (queue.length > 0) {
+      const idx = queue.shift()!
+      region.add(idx)
       
-      if (c === 0 || getPetalColor(cells[r * FLOWERZ_SIZE + c - 1]) !== petalColor) {
-        let count = 1
-        while (c + count < FLOWERZ_SIZE) {
-          if (getPetalColor(cells[r * FLOWERZ_SIZE + c + count]) !== petalColor) break
-          count++
-        }
-        if (count >= 3) {
-          for (let i = 0; i < count; i++) {
-            const matchIdx = r * FLOWERZ_SIZE + c + i
-            matched.add(matchIdx)
-            if (centers[matchIdx]) {
-              centerColors.set(matchIdx, centers[matchIdx]!)
-            }
-          }
+      const r = Math.floor(idx / FLOWERZ_SIZE)
+      const c = idx % FLOWERZ_SIZE
+      
+      // Check all 4 adjacent cells
+      const neighbors = [
+        r > 0 ? (r - 1) * FLOWERZ_SIZE + c : -1,  // up
+        r < FLOWERZ_SIZE - 1 ? (r + 1) * FLOWERZ_SIZE + c : -1,  // down
+        c > 0 ? r * FLOWERZ_SIZE + (c - 1) : -1,  // left
+        c < FLOWERZ_SIZE - 1 ? r * FLOWERZ_SIZE + (c + 1) : -1,  // right
+      ]
+      
+      for (const nIdx of neighbors) {
+        if (nIdx < 0 || visited.has(nIdx)) continue
+        if (getPetalColor(cells[nIdx]) === color) {
+          visited.add(nIdx)
+          queue.push(nIdx)
         }
       }
     }
+    
+    return region
   }
   
-  // Vertical matches
-  for (let c = 0; c < FLOWERZ_SIZE; c++) {
-    for (let r = 0; r < FLOWERZ_SIZE; r++) {
-      const idx = r * FLOWERZ_SIZE + c
-      const cell = cells[idx]
-      const petalColor = getPetalColor(cell)
-      if (!petalColor) continue
-      
-      if (r === 0 || getPetalColor(cells[(r - 1) * FLOWERZ_SIZE + c]) !== petalColor) {
-        let count = 1
-        while (r + count < FLOWERZ_SIZE) {
-          if (getPetalColor(cells[(r + count) * FLOWERZ_SIZE + c]) !== petalColor) break
-          count++
-        }
-        if (count >= 3) {
-          for (let i = 0; i < count; i++) {
-            const matchIdx = (r + i) * FLOWERZ_SIZE + c
-            matched.add(matchIdx)
-            if (centers[matchIdx]) {
-              centerColors.set(matchIdx, centers[matchIdx]!)
-            }
-          }
+  // Find all regions of matching petal color
+  for (let idx = 0; idx < cells.length; idx++) {
+    if (visited.has(idx)) continue
+    const petalColor = getPetalColor(cells[idx])
+    if (!petalColor) continue
+    
+    const region = floodFill(idx, petalColor)
+    
+    // Only match regions with 3+ flowers
+    if (region.size >= 3) {
+      for (const regionIdx of region) {
+        matched.add(regionIdx)
+        if (centers[regionIdx]) {
+          centerColors.set(regionIdx, centers[regionIdx]!)
         }
       }
     }
