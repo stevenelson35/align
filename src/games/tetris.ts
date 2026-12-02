@@ -155,7 +155,9 @@ export function dropPiece(game: TetrisGame): TetrisGame {
   while (canPlace(game.board, { ...game.current, y: y + 1 }, shape)) {
     y++
   }
-  return { ...game, current: { ...game.current, y } }
+  // After dropping to landing position, immediately step to place and spawn next
+  const droppedGame = { ...game, current: { ...game.current, y } }
+  return stepGame(droppedGame)
 }
 
 export function movePiece(game: TetrisGame, dx: number): TetrisGame {

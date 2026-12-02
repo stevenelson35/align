@@ -8089,30 +8089,31 @@ a.entry-title .icon:last-child {
   grid-template-columns: minmax(0, 1fr); 
   overflow: auto;
   display: grid;
-  gap: 0.5rem;
-  padding: 0.5rem;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  min-height: auto;
 }
 .tetris-container { 
   display: flex; 
   flex-direction: column; 
   align-items: center; 
-  gap: 0.5rem; 
+  gap: 0.3rem; 
   width: 100%; 
   max-width: 320px; 
   margin: 0 auto;
-  overflow: auto;
+  overflow: visible;
 }
 .tetris-start-menu { 
   display: flex; 
   flex-direction: column; 
   align-items: center; 
-  gap: 1rem; 
-  padding: 1.5rem 1rem; 
+  gap: 0.8rem; 
+  padding: 1rem 0.8rem; 
   text-align: center; 
 }
 .tetris-menu-buttons { 
   display: flex; 
-  gap: 0.6rem; 
+  gap: 0.4rem; 
   width: 100%; 
   justify-content: center; 
   flex-wrap: wrap; 
@@ -8121,11 +8122,11 @@ a.entry-title .icon:last-child {
 }
 .tetris-btn-primary, .tetris-btn-secondary { 
   flex: 1; 
-  padding: 0.5rem; 
+  padding: 0.4rem; 
   border: none; 
   border-radius: 6px; 
   font-weight: 600; 
-  font-size: 0.8rem; 
+  font-size: 0.75rem; 
   cursor: pointer; 
   transition: all 0.2s; 
 }
@@ -8151,36 +8152,36 @@ a.entry-title .icon:last-child {
 .tetris-info { 
   display: grid; 
   grid-template-columns: repeat(3, 1fr); 
-  gap: 0.5rem; 
+  gap: 0.3rem; 
   width: 100%; 
-  font-size: 0.85rem;
+  font-size: 0.75rem;
 }
 .tetris-stat { 
   text-align: center; 
 }
 .tetris-label { 
-  font-size: 0.65rem; 
+  font-size: 0.6rem; 
   color: var(--muted, #666); 
   text-transform: uppercase; 
   font-weight: 600;
 }
 .tetris-value { 
-  font-size: 1.1rem; 
+  font-size: 0.95rem; 
   font-weight: 600; 
 }
 .tetris-preview { 
   text-align: center; 
   margin-bottom: 0; 
-  min-height: 60px;
+  min-height: 50px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
 }
 .tetris-preview-label { 
-  font-size: 0.65rem; 
+  font-size: 0.6rem; 
   font-weight: 600; 
-  margin-bottom: 0.3rem; 
+  margin-bottom: 0.2rem; 
 }
 .tetris-preview-grid { 
   display: grid; 
@@ -8189,8 +8190,8 @@ a.entry-title .icon:last-child {
   margin: 0 auto; 
 }
 .tetris-preview-cell { 
-  width: 16px; 
-  height: 16px; 
+  width: 14px; 
+  height: 14px; 
   border: 1px solid #ddd; 
 }
 .tetris-preview-cell.filled { 
@@ -8208,10 +8209,10 @@ a.entry-title .icon:last-child {
   display: grid; 
   gap: 1px; 
   width: 100%; 
-  max-width: 220px;
+  max-width: 200px;
   aspect-ratio: 10 / 20; 
   background: #333; 
-  padding: 3px; 
+  padding: 2px; 
   border-radius: 4px; 
   box-sizing: border-box; 
   margin: 0 auto;
@@ -8238,19 +8239,25 @@ a.entry-title .icon:last-child {
 .tetris-controls { 
   display: grid; 
   grid-template-columns: repeat(8, 1fr); 
-  gap: 4px; 
+  gap: 3px; 
   width: 100%;
 }
 .tetris-btn-spacer { 
   opacity: 0; 
 }
 .tetris-btn-sm {
-  min-height: 36px;
-  padding: 6px;
-  font-size: 0.75rem;
+  min-height: 32px;
+  padding: 4px;
+  font-size: 0.7rem;
+}
+.tetris-btn-span-2 {
+  grid-column: span 2;
+}
+.tetris-btn-span-4 {
+  grid-column: span 4;
 }
 .tetris-btn { 
-  padding: 8px; 
+  padding: 6px; 
   border: 1px solid var(--border); 
   border-radius: 6px; 
   background: var(--surface); 
@@ -8259,9 +8266,9 @@ a.entry-title .icon:last-child {
   align-items: center; 
   justify-content: center; 
   font-weight: 600; 
-  font-size: 0.75rem; 
+  font-size: 0.7rem; 
   transition: background-color 150ms, transform 150ms; 
-  min-height: 40px;
+  min-height: 36px;
 }
 .tetris-btn:active:not(:disabled) { 
   transform: scale(0.95); 
@@ -8274,21 +8281,21 @@ a.entry-title .icon:last-child {
   grid-column: span 2; 
 }
 .tetris-btn .icon { 
-  width: 1.2em; 
-  height: 1.2em; 
+  width: 1.1em; 
+  height: 1.1em; 
 }
 .tetris-action-buttons { 
   display: flex; 
-  gap: 0.6rem; 
+  gap: 0.4rem; 
   width: 100%; 
   justify-content: center; 
   flex-wrap: wrap; 
 }
 .tetris-action-buttons button { 
   flex: 0 1 auto; 
-  min-width: 80px; 
-  padding: 0.4rem 0.8rem;
-  font-size: 0.75rem;
+  min-width: 70px; 
+  padding: 0.3rem 0.6rem;
+  font-size: 0.7rem;
 }
 
 /* Flowerz Start Menu */
