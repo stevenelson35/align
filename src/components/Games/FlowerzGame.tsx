@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FLOWERZ_SIZE, newFlowerzGame, placeFlower, nextLevel, type FlowerzColor, type FlowerzGame } from '../../games/flowerz'
+import { FLOWERZ_SIZE, newFlowerzGame, placeFlower, nextLevel, getLevelColors, type FlowerzColor, type FlowerzGame, type FlowerzCell } from '../../games/flowerz'
 
 const FLOWERZ_COLORS: Record<FlowerzColor, { petal: string; center: string }> = {
   blue: { petal: '#0066ff', center: '#ffff00' },
@@ -23,6 +23,33 @@ function FlowerzArt({ color }: { color: FlowerzColor }) {
   )
 }
 
+function ButterflyArt({ color }: { color: FlowerzColor }) {
+  const { petal } = FLOWERZ_COLORS[color]
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      {/* Butterfly wings */}
+      <ellipse cx="16" cy="16" rx="8" ry="12" fill={petal} opacity="0.8" />
+      <ellipse cx="32" cy="16" rx="8" ry="12" fill={petal} opacity="0.8" />
+      <ellipse cx="12" cy="28" rx="6" ry="8" fill={petal} opacity="0.6" />
+      <ellipse cx="36" cy="28" rx="6" ry="8" fill={petal} opacity="0.6" />
+      {/* Body */}
+      <circle cx="24" cy="24" r="4" fill="#333" />
+      <circle cx="24" cy="18" r="2" fill="#333" />
+    </svg>
+  )
+}
+
+function StoneArt() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="8" y="8" width="32" height="32" rx="4" fill="#888" stroke="#555" strokeWidth="2" />
+      <circle cx="16" cy="16" r="2" fill="#aaa" />
+      <circle cx="32" cy="20" r="2" fill="#aaa" />
+      <circle cx="24" cy="32" r="2" fill="#aaa" />
+    </svg>
+  )
+}
+
 export function FlowerzGame() {
   const [game, setGame] = useState<FlowerzGame>(() => {
     const saved = localStorage.getItem('align-flowerz-saved')
@@ -33,6 +60,7 @@ export function FlowerzGame() {
   const [showLevelComplete, setShowLevelComplete] = useState(false)
 
   const hasSavedGame = !!localStorage.getItem('align-flowerz-saved')
+  const levelColors = getLevelColors(game.level)
 
   function startNewGame() {
     const newGame = newFlowerzGame()
@@ -86,6 +114,20 @@ export function FlowerzGame() {
   const totalInQueue = game.queued + game.queue.length
   const queueRemaining = game.queue.length
 
+  function renderCell(cell: FlowerzCell) {
+    if (cell === 'stone') return <StoneArt />
+    if (cell && cell !== 'butterfly') return <FlowerzArt color={cell} />
+    return null
+  }
+
+  function getCellAriaLabel(cell: FlowerzCell, i: number): string {
+    const row = Math.floor(i / FLOWERZ_SIZE) + 1
+    const col = (i % FLOWERZ_SIZE) + 1
+    if (cell === 'stone') return `Row ${row}, column ${col}: stone`
+    if (cell && cell !== 'butterfly') return `Row ${row}, column ${col}: ${cell} flower`
+    return `Row ${row}, column ${col}: empty`
+  }
+
   return (
     <section className="flowerz-game">
       <div className="flowerz-header">
@@ -117,7 +159,13 @@ export function FlowerzGame() {
               <>
                 <div className="next-label">Next</div>
                 <div className="next-flower">
-                  <FlowerzArt color={nextFlower} />
+                  {nextFlower === 'butterfly' ? (
+                    <ButterflyArt color="blue" />
+                  ) : nextFlower === 'stone' ? (
+                    <StoneArt />
+                  ) : (
+                    <FlowerzArt color={nextFlower} />
+                  )}
                 </div>
                 <div className="next-count">{queueRemaining}</div>
               </>
@@ -127,17 +175,25 @@ export function FlowerzGame() {
           </div>
 
           <div className="flowerz-board" aria-label="Match-3 garden">
-            {game.cells.map((flower: FlowerzColor | null, i: number) => (
+            {game.cells.map((cell, i) => (
               <button
                 key={i}
                 type="button"
-                className={`flowerz-cell ${!flower ? 'empty' : ''}`}
-                aria-label={`Row ${Math.floor(i / FLOWERZ_SIZE) + 1}, column ${i % FLOWERZ_SIZE + 1}: ${flower ? `${flower} flower` : 'empty'}`}
+                className={`flowerz-cell ${!cell ? 'empty' : ''} ${cell === 'stone' ? 'stone' : ''}`}
+                aria-label={getCellAriaLabel(cell, i)}
                 onClick={() => click(i)}
-                disabled={game.over}
+                disabled={game.over || cell === 'stone'}
               >
-                {flower && <FlowerzArt color={flower} />}
+                {renderCell(cell)}
               </button>
+            ))}
+          </div>
+
+          <div className="flowerz-color-palette">
+            {levelColors.map((color) => (
+              <div key={color} className="flowerz-palette-item">
+                <FlowerzArt color={color} />
+              </div>
             ))}
           </div>
 
