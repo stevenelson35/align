@@ -29,6 +29,7 @@ const REQUIRED = [
   '.language-card', '.phrase-answer', '.hear',
   // Games
   '.game-invitations-list', '.game-invitation-row', '.balance-colors', '.balance-fixed', '.daily-chip.done',
+  '.game-mini-example', '.game-mini-flowers', '.game-mini-flowerz', '.game-mini-glider', '.game-mini-hanoi', '.game-mini-list', '.game-mini-picture', '.game-mini-slider', '.game-mini-tetris', '.game-mini-wordle',
   '.photo-browser-image', '.photo-browser-timeline', '.photo-browser-filters',
   '.card-race-map', '.card-race-node', '.card-race-line.complete',
   '.found-public', '.found-sticker', '.found-print-sheet',
