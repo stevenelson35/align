@@ -197,6 +197,9 @@ export function LogicGame({ id, daily = false }: { id: LogicGameId; daily?: bool
         <span className="muted small">{practice !== null ? 'A practice puzzle (not on today’s results).' : 'Today’s puzzle, the same for everyone.'}</span>
       </header>
       <article className="game-card card">
+        <div className="logic-game-example">
+          <GameExample id={id} className="game-example" />
+        </div>
         <p className="small muted logic-rules">{RULES[id]}</p>
         {id === 'balance' && (
           <div className="balance-colors">
@@ -240,7 +243,6 @@ export function LogicGame({ id, daily = false }: { id: LogicGameId; daily?: bool
           </div>
         ) : !started ? (
           <div className="logic-start">
-            <GameExample id={id} className="game-example-start" />
             <p className="small muted">{readDailyStart(app.uid, id, scoreSeed) ? 'You started this one earlier: the clock carries on from then.' : 'The board shows and the clock starts when you tap Start. One go a day: clearing the board does not reset the clock.'}</p>
             <button type="button" onClick={start}>
               <Icon name="play" /> Start
@@ -263,7 +265,6 @@ export function LogicGame({ id, daily = false }: { id: LogicGameId; daily?: bool
             {error && <p className="error small">{error}</p>}
             {solvedMs !== null ? (
               <>
-                <GameExample id={id} className="game-example-finished" />
                 {finishedActions}
               </>
             ) : (
