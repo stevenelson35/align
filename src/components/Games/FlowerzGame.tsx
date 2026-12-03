@@ -146,7 +146,6 @@ export function FlowerzGame() {
     setShowLevelComplete(false)
   }
 
-  const nextFlower = game.queue.length > 0 ? game.queue[0] : null
   const totalInQueue = game.queued + game.queue.length
   const queueRemaining = game.queue.length
 
@@ -208,23 +207,25 @@ export function FlowerzGame() {
           </div>
 
           <div className="flowerz-next-compact">
-            {nextFlower ? (
-              <>
-                <div className="next-label">Next</div>
-                <div className="next-flower">
-                  {typeof nextFlower === 'object' && nextFlower.type === 'butterfly' ? (
-                    <ButterflyArt color={nextFlower.color} />
-                  ) : nextFlower === 'stone' ? (
+            <div className="next-label">Queue</div>
+            <div className="next-queue">
+              {game.queue.slice(0, 3).map((item, idx) => item && (
+                <div
+                  key={idx}
+                  className={`next-queue-item ${idx === 0 ? 'next-queue-current' : ''}`}
+                  title={idx === 0 ? 'Next to place' : `Upcoming (${idx})`}
+                >
+                  {typeof item === 'object' && item.type === 'butterfly' ? (
+                    <ButterflyArt color={item.color} />
+                  ) : item === 'stone' ? (
                     <StoneArt />
                   ) : (
-                    <FlowerzArt petalColor={nextFlower as FlowerzColor} />
+                    <FlowerzArt petalColor={item as FlowerzColor} />
                   )}
                 </div>
-                <div className="next-count">{queueRemaining}</div>
-              </>
-            ) : (
-              <div className="next-label">Done!</div>
-            )}
+              ))}
+            </div>
+            <div className="next-count">{queueRemaining}</div>
           </div>
 
           <div className="flowerz-board" aria-label="Match-3 garden">
