@@ -8148,7 +8148,7 @@ a.entry-title .icon:last-child {
   align-items: center; 
   gap: 0.25rem; 
   width: 100%; 
-  max-width: 220px;
+  max-width: 240px;
   margin: 0 auto;
   overflow: visible;
 }
@@ -8357,7 +8357,7 @@ a.entry-title .icon:last-child {
 
 .tetris-controls-wrapper {
   width: 100%;
-  max-width: 260px;
+  max-width: 300px;
   margin: 0.5rem auto 0;
   padding-top: 0.5rem;
   border-top: 1px solid var(--border);
@@ -8365,16 +8365,16 @@ a.entry-title .icon:last-child {
 .tetris-controls { 
   display: grid; 
   grid-template-columns: repeat(8, 1fr); 
-  gap: 6px; 
+  gap: 8px; 
   width: 100%;
 }
 .tetris-btn-spacer { 
   opacity: 0; 
 }
 .tetris-btn-sm {
-  min-height: 48px;
-  padding: 8px;
-  font-size: 0.85rem;
+  min-height: 56px;
+  padding: 10px;
+  font-size: 0.9rem;
   font-weight: 700;
 }
 .tetris-btn-span-2 {
@@ -8384,7 +8384,7 @@ a.entry-title .icon:last-child {
   grid-column: span 4;
 }
 .tetris-btn { 
-  padding: 8px; 
+  padding: 10px; 
   border: 2px solid var(--border); 
   border-radius: 8px; 
   background: var(--surface); 
@@ -8393,9 +8393,9 @@ a.entry-title .icon:last-child {
   align-items: center; 
   justify-content: center; 
   font-weight: 700; 
-  font-size: 0.8rem; 
+  font-size: 0.85rem; 
   transition: background-color 150ms, transform 150ms; 
-  min-height: 52px;
+  min-height: 60px;
   color: var(--text);
 }
 .tetris-btn:hover:not(:disabled) {
@@ -8412,8 +8412,8 @@ a.entry-title .icon:last-child {
   grid-column: span 4; 
 }
 .tetris-btn .icon { 
-  width: 1.4em; 
-  height: 1.4em; 
+  width: 1.5em; 
+  height: 1.5em; 
 }
 .tetris-action-buttons { 
   display: flex; 

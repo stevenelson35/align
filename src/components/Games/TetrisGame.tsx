@@ -134,14 +134,17 @@ export function TetrisGame() {
   }, [isActive, game.gameOver, speed])
 
   useEffect(() => {
-    // Only record high score if game just became over while playing (not from loaded state)
-    if (!isActive || !game.gameOver || gameOverRecorded || !app.uid || wasGameOverOnLoad.current) return
+    // Only record high score if game just became over during active play (not from loaded state)
+    if (!game.gameOver || gameOverRecorded || !app.uid || wasGameOverOnLoad.current || !isActive) return
     setGameOverRecorded(true)
-    recordHighScore(app.uid, 'tetris', { moves: game.score, ms: 0 }).catch(() => {})
-    celebrate({ done: 1, total: 1, message: `Final Score: ${game.score}` })
-    // Clear saved game on completion
-    localStorage.removeItem('align-tetris-saved')
-  }, [isActive, game.gameOver, game.score, gameOverRecorded, app.uid])
+    recordHighScore(app.uid, 'tetris', { moves: game.score, ms: 0 }).then(() => {
+      celebrate({ done: 1, total: 1, message: `Final Score: ${game.score}` })
+      // Clear saved game on completion
+      localStorage.removeItem('align-tetris-saved')
+    }).catch((err) => {
+      console.error('Failed to record high score:', err)
+    })
+  }, [game.gameOver, game.score, gameOverRecorded, app.uid, isActive])
 
   function startNewGame() {
     const newGame = newTetrisGame()

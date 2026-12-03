@@ -76,14 +76,17 @@ export function FlowerzGame() {
   }
 
   useEffect(() => {
-    // Only record high score if game just became over while playing (not from loaded state)
-    if (!isActive || !game.over || gameOverRecorded || !app.uid || wasGameOverOnLoad.current) return
+    // Only record high score if game just became over during active play (not from loaded state)
+    if (!game.over || gameOverRecorded || !app.uid || wasGameOverOnLoad.current || !isActive) return
     setGameOverRecorded(true)
-    recordHighScore(app.uid, 'flowerz', { moves: game.score, ms: 0 }).catch(() => {})
-    celebrate({ done: 1, total: 1, message: `Final Score: ${game.score}` })
-    // Clear saved game on completion
-    localStorage.removeItem('align-flowerz-saved')
-  }, [isActive, game.over, game.score, gameOverRecorded, app.uid])
+    recordHighScore(app.uid, 'flowerz', { moves: game.score, ms: 0 }).then(() => {
+      celebrate({ done: 1, total: 1, message: `Final Score: ${game.score}` })
+      // Clear saved game on completion
+      localStorage.removeItem('align-flowerz-saved')
+    }).catch((err) => {
+      console.error('Failed to record high score:', err)
+    })
+  }, [game.over, game.score, gameOverRecorded, app.uid, isActive])
 
   function startNewGame() {
     const newGame = newFlowerzGame()
@@ -127,7 +130,11 @@ export function FlowerzGame() {
     localStorage.setItem('align-flowerz-saved', JSON.stringify(updated))
     
     if (updated.over) {
-      setShowLevelComplete(true)
+      // Only show level complete popup if queue is empty (successfully cleared)
+      if (updated.queue.length === 0) {
+        setShowLevelComplete(true)
+      }
+      // If queue has items but game is over, it means board is full and stuck - game over state will handle this
     }
   }
 
@@ -259,8 +266,17 @@ export function FlowerzGame() {
           <div className="flowerz-buttons">
             {game.over ? (
               <>
-                <button type="button" className="flowerz-btn-primary" onClick={startNextLevel}>Next Level</button>
-                <button type="button" className="flowerz-btn-secondary" onClick={startNewGame}>New Game</button>
+                {game.queue.length === 0 ? (
+                  <>
+                    <button type="button" className="flowerz-btn-primary" onClick={startNextLevel}>Next Level</button>
+                    <button type="button" className="flowerz-btn-secondary" onClick={startNewGame}>New Game</button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="flowerz-btn-primary" onClick={startNewGame}>Try Again</button>
+                    <button type="button" className="flowerz-btn-secondary" onClick={quit}>Quit</button>
+                  </>
+                )}
               </>
             ) : (
               <>
