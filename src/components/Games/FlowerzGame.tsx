@@ -1,5 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { FLOWERZ_SIZE, newFlowerzGame, placeFlower, nextLevel, getLevelFlowerSamples, type FlowerzColor, type FlowerzGame, type FlowerzCell } from '../../games/flowerz'
+import { recordHighScore } from '../../firebase/games'
+import { useApp } from '../../hooks/useApp'
+import { celebrate } from '../../utils/celebrate'
+import { HighScoreLeaderboard } from './HighScoreLeaderboard'
 
 const FLOWERZ_COLORS: Record<FlowerzColor, string> = {
   blue: '#0066ff',
@@ -53,6 +57,7 @@ function StoneArt() {
 }
 
 export function FlowerzGame() {
+  const app = useApp()
   const [game, setGame] = useState<FlowerzGame>(() => {
     const saved = localStorage.getItem('align-flowerz-saved')
     return saved ? JSON.parse(saved) : newFlowerzGame()
@@ -60,14 +65,23 @@ export function FlowerzGame() {
   const [isActive, setIsActive] = useState(false)
   const [hasMadeMove, setHasMadeMove] = useState(false)
   const [showLevelComplete, setShowLevelComplete] = useState(false)
+  const [gameOverRecorded, setGameOverRecorded] = useState(false)
 
   const hasSavedGame = !!localStorage.getItem('align-flowerz-saved')
+
+  useEffect(() => {
+    if (!game.over || gameOverRecorded || !app.uid) return
+    setGameOverRecorded(true)
+    recordHighScore(app.uid, 'flowerz', { moves: game.score, ms: 0 }).catch(() => {})
+    celebrate({ done: 1, total: 1, message: `Final Score: ${game.score}` })
+  }, [game.over, game.score, gameOverRecorded, app.uid])
 
   function startNewGame() {
     const newGame = newFlowerzGame()
     setGame(newGame)
     setIsActive(true)
     setHasMadeMove(false)
+    setGameOverRecorded(false)
     localStorage.removeItem('align-flowerz-saved')
   }
 
@@ -254,6 +268,8 @@ export function FlowerzGame() {
           </div>
         </div>
       )}
+
+      <HighScoreLeaderboard gameId="flowerz" gameName="Flowerz" />
     </section>
   )
 }

@@ -219,56 +219,38 @@ export function findMatches(cells: FlowerzCell[], centers: (FlowerzColor | null)
   }
   
   // Check if a region has 3+ flowers in a continuous row or column
-  const regionHasLine = (region: Set<number>, color: FlowerzColor): Set<number> => {
-    const matchedInRegion = new Set<number>()
-    
+  const regionHasLine = (region: Set<number>, color: FlowerzColor): boolean => {
     // Check rows
     for (let row = 0; row < FLOWERZ_SIZE; row++) {
       let consecutive = 0
-      let consecutiveIndices: number[] = []
       
       for (let col = 0; col < FLOWERZ_SIZE; col++) {
         const idx = row * FLOWERZ_SIZE + col
         if (region.has(idx) && getPetalColor(cells[idx]) === color) {
           consecutive++
-          consecutiveIndices.push(idx)
+          if (consecutive >= 3) return true
         } else {
-          if (consecutive >= 3) {
-            consecutiveIndices.forEach(i => matchedInRegion.add(i))
-          }
           consecutive = 0
-          consecutiveIndices = []
         }
-      }
-      if (consecutive >= 3) {
-        consecutiveIndices.forEach(i => matchedInRegion.add(i))
       }
     }
     
     // Check columns
     for (let col = 0; col < FLOWERZ_SIZE; col++) {
       let consecutive = 0
-      let consecutiveIndices: number[] = []
       
       for (let row = 0; row < FLOWERZ_SIZE; row++) {
         const idx = row * FLOWERZ_SIZE + col
         if (region.has(idx) && getPetalColor(cells[idx]) === color) {
           consecutive++
-          consecutiveIndices.push(idx)
+          if (consecutive >= 3) return true
         } else {
-          if (consecutive >= 3) {
-            consecutiveIndices.forEach(i => matchedInRegion.add(i))
-          }
           consecutive = 0
-          consecutiveIndices = []
         }
-      }
-      if (consecutive >= 3) {
-        consecutiveIndices.forEach(i => matchedInRegion.add(i))
       }
     }
     
-    return matchedInRegion
+    return false
   }
   
   // Flood fill to find all connected flowers of the same petal color
@@ -313,9 +295,9 @@ export function findMatches(cells: FlowerzCell[], centers: (FlowerzColor | null)
     const region = floodFill(idx, petalColor)
     
     // Only match regions that contain 3+ flowers in a continuous row or column
-    const matchedInRegion = regionHasLine(region, petalColor)
-    if (matchedInRegion.size > 0) {
-      for (const regionIdx of matchedInRegion) {
+    // If matched, mark ALL flowers in the region for removal/replacement
+    if (regionHasLine(region, petalColor)) {
+      for (const regionIdx of region) {
         matched.add(regionIdx)
         if (centers[regionIdx]) {
           centerColors.set(regionIdx, centers[regionIdx]!)
@@ -505,11 +487,10 @@ export function placeFlower(game: FlowerzGame, index: number): FlowerzGame | nul
   const levelComplete = queue.length === 0
   let over = levelComplete
   if (isFull && queue.length > 0) {
-    // Board is full, check if next item can be placed (check for empty cells or butterflies that work on existing flowers)
+    // Board is full, check if next item can be placed
     const nextItem = queue[0]
-    const canPlaceNext = nextItem === null || typeof nextItem === 'object' && nextItem.type === 'butterfly'
-      ? true  // Butterflies can go on existing flowers
-      : cells.some(c => c === null)  // Regular flowers need empty cells
+    // Butterflies can always be placed on existing flowers, so they don't end the game
+    const canPlaceNext = nextItem && typeof nextItem === 'object' && nextItem.type === 'butterfly'
     over = !canPlaceNext
   }
   

@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { dropPiece, getBlocksRemaining, getLevelSpeed, getShape, movePiece, newTetrisGame, rotatePiece, stepGame, type Cell, type TetrisGame, BOARD_WIDTH, type Tetromino, type Color } from '../../games/tetris'
+import { recordHighScore } from '../../firebase/games'
+import { useApp } from '../../hooks/useApp'
+import { celebrate } from '../../utils/celebrate'
 import { GameOutcome } from './GameOutcome'
+import { HighScoreLeaderboard } from './HighScoreLeaderboard'
 import { Icon } from '../UI/Icon'
 
 const TETROMINO_COLORS: Record<Tetromino, Color> = {
@@ -93,12 +97,14 @@ function NextPiecePreview({ nextPiece }: { nextPiece: Tetromino }) {
 }
 
 export function TetrisGame() {
+  const app = useApp()
   const [game, setGame] = useState<TetrisGame>(() => {
     const saved = localStorage.getItem('align-tetris-saved')
     return saved ? JSON.parse(saved) : newTetrisGame()
   })
   const [isActive, setIsActive] = useState(false)
   const [hasMadeMove, setHasMadeMove] = useState(false)
+  const [gameOverRecorded, setGameOverRecorded] = useState(false)
   const stepIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const hasSavedGame = !!localStorage.getItem('align-tetris-saved')
@@ -121,11 +127,19 @@ export function TetrisGame() {
     }
   }, [isActive, game.gameOver, speed])
 
+  useEffect(() => {
+    if (!game.gameOver || gameOverRecorded || !app.uid) return
+    setGameOverRecorded(true)
+    recordHighScore(app.uid, 'tetris', { moves: game.score, ms: 0 }).catch(() => {})
+    celebrate({ done: 1, total: 1, message: `Final Score: ${game.score}` })
+  }, [game.gameOver, game.score, gameOverRecorded, app.uid])
+
   function startNewGame() {
     const newGame = newTetrisGame()
     setGame(newGame)
     setIsActive(true)
     setHasMadeMove(false)
+    setGameOverRecorded(false)
     localStorage.removeItem('align-tetris-saved')
   }
 
@@ -306,6 +320,8 @@ export function TetrisGame() {
           )}
         </article>
       )}
+      
+      <HighScoreLeaderboard gameId="tetris" gameName="Tetris" />
     </section>
   )
 }

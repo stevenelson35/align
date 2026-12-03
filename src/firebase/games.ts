@@ -280,6 +280,83 @@ export function dismissGameChallenge(id: string) {
  * too" opens that same day's Wordle (the server keeps a week of them), so results stay comparable; those who have
  * get it quietly (no notification), with "See results". Once per puzzle per person (this device remembers it).
  */
+/**
+ * Record an all-time high score for a game. Tracks best performance ever, not daily scores.
+ * Returns true if this was a personal best.
+ */
+export async function recordHighScore(uid: string, gameId: GameId, result: GameResult): Promise<boolean> {
+  const ref = doc(db, 'gameHighScores', `${uid}_${gameId}`)
+  return runTransaction(db, async (transaction) => {
+    const snap = await transaction.get(ref)
+    const data = snap.exists() ? snap.data() : null
+    const oldBest = data
+      ? (data.best as GameResult | undefined) ?? { moves: data.bestMoves as number, ms: data.bestMs as number }
+      : undefined
+    const isBest = !oldBest || compareGameResults(gameId, result, oldBest) < 0
+    if (isBest) {
+      transaction.set(
+        ref,
+        {
+          uid,
+          gameId,
+          best: result,
+          plays: data ? (data.plays as number) + 1 : 1,
+          updatedAt: serverTimestamp(),
+        },
+      )
+    } else if (data) {
+      transaction.update(ref, { plays: (data.plays as number) + 1, updatedAt: serverTimestamp() })
+    } else {
+      transaction.set(
+        ref,
+        {
+          uid,
+          gameId,
+          best: result,
+          plays: 1,
+          updatedAt: serverTimestamp(),
+        },
+      )
+    }
+    return isBest
+  })
+}
+
+export function useGameHighScores(gameId: GameId, enabled = true) {
+  const [result, setResult] = useState<{ gameId: GameId; scores: GameScore[]; error: string | null } | null>(null)
+  useEffect(() => {
+    if (!enabled) return
+    const q = query(collection(db, 'gameHighScores'), where('gameId', '==', gameId))
+    return onSnapshot(
+      q,
+      (snap) => {
+        setResult({
+          gameId,
+          scores: snap.docs
+            .map((d) => {
+              const data = d.data()
+              const best = data.best as GameResult | undefined
+              return {
+                uid: data.uid as string,
+                gameId: data.gameId as GameId,
+                seed: 'all-time',
+                best: best ?? { moves: data.bestMoves as number, ms: data.bestMs as number },
+                plays: data.plays as number,
+              }
+            })
+            .sort((a, b) => compareGameResults(gameId, a.best, b.best))
+            .slice(0, 20),
+          error: null,
+        })
+      },
+      (err) => setResult({ gameId, scores: [], error: err.message }),
+    )
+  }, [gameId, enabled])
+  return enabled && result?.gameId === gameId
+    ? { scores: result.scores, error: result.error }
+    : { scores: [], error: null }
+}
+
 export async function announceDailyWordle(
   uid: string,
   members: Record<string, { displayName: string; role: string; bot?: boolean }>,

@@ -784,6 +784,18 @@ service cloud.firestore {
         && gameScoreBeats(request.resource.data, resource.data);
     }
 
+    match /gameHighScores/{id} {
+      allow read: if (isMember() || isViewer());
+      allow create: if (isMember() || isViewer())
+        && id == request.auth.uid + '_' + request.resource.data.gameId
+        && validGameHighScore(request.resource.data);
+      allow update: if (isMember() || isViewer())
+        && id == request.auth.uid + '_' + request.resource.data.gameId
+        && validGameHighScore(request.resource.data)
+        && request.resource.data.plays >= resource.data.plays
+        && gameScoreBeats(request.resource.data, resource.data);
+    }
+
     function validGameScore(d) {
       return d.uid == request.auth.uid && d.gameId in ['lights-out', 'tower-of-hanoi', 'sliding-tiles', 'wordle', 'trail', 'balance', 'stars', 'blocks', 'combine']
         && d.seed is string && d.seed.size() > 0 && d.seed.size() <= 120
@@ -798,6 +810,14 @@ service cloud.firestore {
           || (d.keys().hasOnly(['uid', 'gameId', 'seed', 'best', 'plays', 'updatedAt'])
             && validGameResult(d.gameId, d.best))
         );
+    }
+
+    function validGameHighScore(d) {
+      return d.uid == request.auth.uid && d.gameId in ['lights-out', 'tower-of-hanoi', 'sliding-tiles', 'trail', 'balance', 'stars', 'blocks', 'combine', 'tetris', 'flowerz', 'pipes']
+        && d.plays is int && d.plays > 0 && d.plays <= 1000000
+        && d.updatedAt is timestamp
+        && d.keys().hasOnly(['uid', 'gameId', 'best', 'plays', 'updatedAt'])
+        && validGameResult(d.gameId, d.best);
     }
 
     // The daily logic puzzles (Trail, Balance, Star Fields, Blocks): time only.

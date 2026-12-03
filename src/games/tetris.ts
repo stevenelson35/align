@@ -49,6 +49,9 @@ export interface TetrisGame {
   blocksPlacedThisLevel: number
   gameOver: boolean
   paused: boolean
+  lastMoveWasRotation: boolean
+  backToBackBonus: boolean
+  comboCount: number
 }
 
 export const BOARD_WIDTH = 10
@@ -150,7 +153,20 @@ export function newTetrisGame(): TetrisGame {
     blocksPlacedThisLevel: 0,
     gameOver: false,
     paused: false,
+    lastMoveWasRotation: false,
+    backToBackBonus: false,
+    comboCount: 0,
   }
+}
+
+export function movePiece(game: TetrisGame, dx: number): TetrisGame {
+  if (!game.current || game.gameOver || game.paused) return game
+  const shape = getShape(game.current.type, game.current.rotation)
+  const newX = game.current.x + dx
+  if (canPlace(game.board, { ...game.current, x: newX }, shape)) {
+    return { ...game, current: { ...game.current, x: newX }, lastMoveWasRotation: false }
+  }
+  return game
 }
 
 export function dropPiece(game: TetrisGame): TetrisGame {
@@ -160,17 +176,7 @@ export function dropPiece(game: TetrisGame): TetrisGame {
   while (canPlace(game.board, { ...game.current, y: y + 1 }, shape)) {
     y++
   }
-  return { ...game, current: { ...game.current, y } }
-}
-
-export function movePiece(game: TetrisGame, dx: number): TetrisGame {
-  if (!game.current || game.gameOver || game.paused) return game
-  const shape = getShape(game.current.type, game.current.rotation)
-  const newX = game.current.x + dx
-  if (canPlace(game.board, { ...game.current, x: newX }, shape)) {
-    return { ...game, current: { ...game.current, x: newX } }
-  }
-  return game
+  return { ...game, current: { ...game.current, y }, lastMoveWasRotation: false }
 }
 
 export function rotatePiece(game: TetrisGame, clockwise: boolean): TetrisGame {
@@ -180,10 +186,54 @@ export function rotatePiece(game: TetrisGame, clockwise: boolean): TetrisGame {
   
   // Try rotation at current position only
   if (canPlace(game.board, { ...game.current, rotation: newRotation }, shape)) {
-    return { ...game, current: { ...game.current, rotation: newRotation } }
+    return { ...game, current: { ...game.current, rotation: newRotation }, lastMoveWasRotation: true }
   }
   
   return game
+}
+
+function isTSpin(game: TetrisGame, cleared: number): boolean {
+  // T-spin requires: T piece, last move was a rotation, and cleared lines
+  if (!game.current || game.current.type !== 'T' || !game.lastMoveWasRotation || cleared === 0) {
+    return false
+  }
+  return true
+}
+
+function calculateLineClearScore(cleared: number, level: number, isTSpin: boolean, backToBack: boolean): number {
+  if (isTSpin) {
+    const baseScores = {
+      1: 800,
+      2: 1200,
+      3: 1600,
+    }
+    const score = baseScores[cleared as 1 | 2 | 3] || 0
+    return score * level * (backToBack ? 1.5 : 1)
+  }
+
+  const baseScores = {
+    1: 100,  // Single
+    2: 300,  // Double
+    3: 500,  // Triple
+    4: 800,  // Tetris
+  }
+  const score = baseScores[cleared as 1 | 2 | 3 | 4] || 0
+  return score * level * (backToBack ? 1.5 : 1)
+}
+
+function isBoardEmpty(board: TetrisBoard): boolean {
+  return board.cells.every(cell => !cell)
+}
+
+function calculatePerfectClearBonus(cleared: number, level: number, backToBack: boolean): number {
+  const baseScores = {
+    1: 800,
+    2: 1200,
+    3: 1800,
+    4: 2000,
+  }
+  const score = baseScores[cleared as 1 | 2 | 3 | 4] || 0
+  return score * level * (backToBack ? 1.6 : 1) // 3200 / 2000 = 1.6x for back-to-back
 }
 
 export function stepGame(game: TetrisGame): TetrisGame {
@@ -198,9 +248,31 @@ export function stepGame(game: TetrisGame): TetrisGame {
 
   placePiece(game.board, game.current, shape)
   const cleared = clearLines(game.board)
-  const newScore = game.score + cleared * 100 * game.level
+  const isBoardEmptyAfterClear = isBoardEmpty(game.board)
+  const isCurrentTSpin = isTSpin(game, cleared)
+  const isBackToBack = game.backToBackBonus && (isCurrentTSpin || cleared === 4)
+  
+  let scoreGain = 0
+
+  if (cleared > 0) {
+    scoreGain = calculateLineClearScore(cleared, game.level, isCurrentTSpin, isBackToBack)
+    
+    // Add combo bonus: 50 × combo × level
+    if (game.comboCount > 0) {
+      scoreGain += 50 * game.comboCount * game.level
+    }
+
+    // Add perfect clear bonus if applicable
+    if (isBoardEmptyAfterClear) {
+      scoreGain += calculatePerfectClearBonus(cleared, game.level, isBackToBack)
+    }
+  }
+
+  const newScore = game.score + scoreGain
   const newLinesCleared = game.linesCleared + cleared
   const newBlocksPlaced = game.blocksPlacedThisLevel + 1
+  const newComboCount = cleared > 0 ? game.comboCount + 1 : 0
+  const newBackToBackBonus = isCurrentTSpin || cleared === 4
 
   const blocksForLevel = BLOCKS_PER_LEVEL + (game.level - 1) * 2
   const nextLevel = newBlocksPlaced >= blocksForLevel ? game.level + 1 : game.level
@@ -221,6 +293,9 @@ export function stepGame(game: TetrisGame): TetrisGame {
     linesCleared: newLinesCleared,
     level: nextLevel,
     blocksPlacedThisLevel: blocksThisLevel,
+    lastMoveWasRotation: false,
+    backToBackBonus: newBackToBackBonus,
+    comboCount: newComboCount,
   }
 }
 

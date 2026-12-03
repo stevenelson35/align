@@ -3,6 +3,8 @@ import { deletePipes, endPipes, savePipesMove, startPipes, usePipesGames, type P
 import { isPlaced, linksOf, makePuzzle, runFlow, soloScore, startFlow, stepFlow, flowDone, TILE_NAMES, wetLinks, type Board, type Flow, type Placed, type Port, type TileType } from '../../games/pipes'
 import { applyAction, ownerOf, scores, toBoard, winners, type Action } from '../../games/pipesTurns'
 import { useApp } from '../../hooks/useApp'
+import { recordHighScore } from '../../firebase/games'
+import { celebrate } from '../../utils/celebrate'
 import { GameOutcome } from './GameOutcome'
 
 const PLAYER_COLORS = ['#2b7bd8', '#e0592a', '#2e9e5b', '#9b4fd1']
@@ -97,6 +99,7 @@ const SPEEDS = [
 ]
 
 function Solo() {
+  const app = useApp()
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e6))
   const puzzle = useMemo(() => makePuzzle(seed, 6), [seed])
   const [cells, setCells] = useState(puzzle.board.cells)
@@ -109,12 +112,13 @@ function Solo() {
   const [lastBuiltAt, setLastBuiltAt] = useState<number | null>(null)
   const [now, setNow] = useState(0)
   const [flowing, setFlowing] = useState(false)
+  const [scoreRecorded, setScoreRecorded] = useState(false)
   const boardRef = useRef<Board>({ size: puzzle.size, cells })
   useEffect(() => { boardRef.current = { size: puzzle.size, cells } }, [puzzle.size, cells])
 
   function reset(next: number) {
     const p = makePuzzle(next, 6)
-    setSeed(next); setCells(p.board.cells); setHand(p.hand); setSel(0); setRot(0); setFlow(null); setStartedAt(null); setLastBuiltAt(null); setFlowing(false)
+    setSeed(next); setCells(p.board.cells); setHand(p.hand); setSel(0); setRot(0); setFlow(null); setStartedAt(null); setLastBuiltAt(null); setFlowing(false); setScoreRecorded(false)
   }
   const finished = !!flow && flowDone(flow)
   useEffect(() => {
@@ -156,6 +160,13 @@ function Solo() {
   const won = finished && !!flow && flow.reached > 0
   const countdown = startedAt === null ? 0 : Math.max(0, Math.ceil((startedAt + SPEEDS[speed].headStart - now) / 1000))
   const score = won && flow && startedAt !== null ? soloScore({ size: puzzle.size, cells }, flow, (lastBuiltAt ?? now) - startedAt) : null
+
+  useEffect(() => {
+    if (!finished || scoreRecorded || !app.uid || !won || !score) return
+    setScoreRecorded(true)
+    recordHighScore(app.uid, 'pipes', { moves: score.total, ms: 0 }).catch(() => {})
+    celebrate({ done: 1, total: 1, message: `Final Score: ${score.total}` })
+  }, [finished, scoreRecorded, app.uid, won, score])
   return (
     <>
       <details className="game-help"><summary>How to play</summary><p>Start the race, then place pipes before the water reaches them. Tap a dry pipe to take it back. Get water to the goal to score. A fork splits water entering its shared side; two separate curves let water pass through without mixing.</p></details>
@@ -244,6 +255,7 @@ function Lobby({ onOpen, onSolo }: { onOpen: (id: string) => void; onSolo: () =>
 
 function Multi({ game, onBack }: { game: PipesGame; onBack: () => void }) {
   const app = useApp()
+  const [scoreRecorded, setScoreRecorded] = useState(false)
   const name = (uid: string) => app.household.members[uid]?.displayName ?? 'Someone'
   const me = game.players.indexOf(app.uid)
   const mine = game.turn === app.uid && game.status === 'playing'
@@ -257,6 +269,13 @@ function Multi({ game, onBack }: { game: PipesGame; onBack: () => void }) {
     { port: { cell: Math.floor(game.sources[i] / 4), side: game.sources[i] % 4 }, label: `💧${i + 1}`, color: PLAYER_COLORS[i] },
     { port: { cell: Math.floor(game.goals[i] / 4), side: game.goals[i] % 4 }, label: `🏁${i + 1}`, color: PLAYER_COLORS[i] },
   ])
+  
+  useEffect(() => {
+    if (game.status !== 'done' || scoreRecorded || !app.uid) return
+    setScoreRecorded(true)
+    const myScore = me >= 0 ? sc[me] : 0
+    recordHighScore(app.uid, 'pipes', { moves: Math.round(myScore * 100), ms: 0 }).catch(() => {})
+  }, [game.status, scoreRecorded, app.uid, me, sc])
   function act(a: Action) {
     const next = applyAction(game, app.uid, a)
     if (typeof next === 'string') { setErr(next); return }
