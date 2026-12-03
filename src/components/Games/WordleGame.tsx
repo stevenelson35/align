@@ -414,7 +414,7 @@ export function WordleGame({ challenge, day, daily = false }: { challenge?: Game
               </p>
             </div>
             <button type="button" className="small" onClick={() => void startDailyGame()} disabled={loading}>
-              {loading ? 'Opening…' : dailyPreview?.complete ? 'Show my board' : dailyPreview?.guessCount ? 'Keep playing' : 'Play'}
+              {loading ? 'Opening…' : dailyPreview?.complete ? 'Show my board' : dailyPreview?.guessCount ? 'Keep playing' : '> Start'}
             </button>
           </div>
         </article>
