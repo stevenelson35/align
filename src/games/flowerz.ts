@@ -372,10 +372,6 @@ export function placeFlower(game: FlowerzGame, index: number): FlowerzGame | nul
   if (butterflyColor && currentCell === null) {
     cells[index] = butterflyColor
     centers[index] = null
-    if (Math.random() < 0.3) {
-      const otherColors = FLOWERZ_COLORS.filter(c => c !== butterflyColor)
-      centers[index] = randomColor(() => Math.random(), otherColors as readonly FlowerzColor[])
-    }
   }
   // Case 2: Butterfly placed on existing flower - change flower to butterfly's color
   else if (butterflyColor && currentCell && typeof currentCell === 'string' && currentCell !== 'stone') {
@@ -386,13 +382,7 @@ export function placeFlower(game: FlowerzGame, index: number): FlowerzGame | nul
   else if (!butterflyColor && currentCell === null) {
     const flowerColor = queueItem as FlowerzColor
     cells[index] = flowerColor
-    // 30% chance for a flower to have a different center color
-    if (Math.random() < 0.3) {
-      const otherColors = FLOWERZ_COLORS.filter(c => c !== flowerColor)
-      centers[index] = randomColor(() => Math.random(), otherColors as readonly FlowerzColor[])
-    } else {
-      centers[index] = null
-    }
+    centers[index] = null
   }
   // Case 4: Can't place on occupied cell
   else if (!butterflyColor && currentCell !== null) {
