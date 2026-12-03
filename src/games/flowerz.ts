@@ -97,7 +97,11 @@ function getStonePositions(level: number): Set<number> {
 
 /** Add a triangular pattern of 3 stones pointing inward from a corner */
 function addCornerTriangle(stones: Set<number>, cornerRow: number, cornerCol: number): void {
-  const directions = cornerRow === 0 ? (cornerCol === 0 ? [[0, 1], [1, 0], [1, 1]] : [[0, -1], [1, 0], [1, -1]]) : (cornerCol === 0 ? [[-1, 0], [-1, 1], [0, 1]] : [[-1, 0], [-1, -1], [0, -1]])
+  // Add the corner itself
+  stones.add(cornerRow * FLOWERZ_SIZE + cornerCol)
+  
+  // Add the two adjacent cells (along the edges, not diagonal)
+  const directions = cornerRow === 0 ? (cornerCol === 0 ? [[0, 1], [1, 0]] : [[0, -1], [1, 0]]) : (cornerCol === 0 ? [[0, 1], [-1, 0]] : [[0, -1], [-1, 0]])
   for (const [dr, dc] of directions) {
     const r = cornerRow + dr
     const c = cornerCol + dc
@@ -461,4 +465,28 @@ export function placeFlower(game: FlowerzGame, index: number): FlowerzGame | nul
 /** Get colors for current level. */
 export function getLevelColors(level: number): readonly FlowerzColor[] {
   return levelConfig(level).colors
+}
+
+/** Get sample flowers to display for the current level.
+ * Returns an array of { petalColor, centerColor } objects showing:
+ * - Single-color flowers for each active color
+ * - One two-color example for each active color (petal paired with next active color as center)
+ */
+export function getLevelFlowerSamples(level: number): Array<{ petalColor: FlowerzColor; centerColor: FlowerzColor | null }> {
+  const activeColors = levelConfig(level).colors
+  const samples: Array<{ petalColor: FlowerzColor; centerColor: FlowerzColor | null }> = []
+  
+  // Add single-color samples for each active color
+  for (const color of activeColors) {
+    samples.push({ petalColor: color, centerColor: null })
+  }
+  
+  // Add two-color examples: each active color paired with the next one
+  for (let i = 0; i < activeColors.length; i++) {
+    const petal = activeColors[i]
+    const center = activeColors[(i + 1) % activeColors.length]
+    samples.push({ petalColor: petal, centerColor: center })
+  }
+  
+  return samples
 }

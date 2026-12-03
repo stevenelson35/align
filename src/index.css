@@ -8076,21 +8076,26 @@ a.entry-title .icon:last-child {
 }
 .palette-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 0.4rem;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  gap: 0.6rem;
   width: 100%;
-  max-width: 280px;
+  max-width: 300px;
+  justify-items: center;
 }
 .flowerz-palette-item {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 6px;
   background: white;
-  border: 1px solid #dcc8e8;
-  transition: opacity 0.2s ease;
+  border: 2px solid #dcc8e8;
+  transition: all 0.2s ease;
+}
+.flowerz-palette-item.flowerz-palette-active {
+  border-color: #9933dd;
+  box-shadow: 0 0 0 2px rgba(153, 51, 221, 0.2);
 }
 .flowerz-palette-item svg { 
   width: 32px; 

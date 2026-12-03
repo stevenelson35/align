@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FLOWERZ_SIZE, FLOWERZ_COLORS as ALL_FLOWERZ_COLORS, newFlowerzGame, placeFlower, nextLevel, getLevelColors, type FlowerzColor, type FlowerzGame, type FlowerzCell } from '../../games/flowerz'
+import { FLOWERZ_SIZE, newFlowerzGame, placeFlower, nextLevel, getLevelFlowerSamples, type FlowerzColor, type FlowerzGame, type FlowerzCell } from '../../games/flowerz'
 
 const FLOWERZ_COLORS: Record<FlowerzColor, string> = {
   blue: '#0066ff',
@@ -62,7 +62,6 @@ export function FlowerzGame() {
   const [showLevelComplete, setShowLevelComplete] = useState(false)
 
   const hasSavedGame = !!localStorage.getItem('align-flowerz-saved')
-  const levelColors = getLevelColors(game.level)
 
   function startNewGame() {
     const newGame = newFlowerzGame()
@@ -206,18 +205,20 @@ export function FlowerzGame() {
           </div>
 
           <div className="flowerz-color-palette">
-            <div className="palette-label">Available colors:</div>
+            <div className="palette-label">Flowers in this level:</div>
             <div className="palette-grid">
-              {ALL_FLOWERZ_COLORS.map((color) => {
-                const isActive = levelColors.includes(color)
+              {getLevelFlowerSamples(game.level).map((sample, idx) => {
+                const isSingleColor = sample.centerColor === null
+                const title = isSingleColor 
+                  ? `${sample.petalColor} (single-color)`
+                  : `${sample.petalColor} petals with ${sample.centerColor} center`
                 return (
                   <div 
-                    key={color}
-                    className="flowerz-palette-item" 
-                    title={isActive ? `${color} (active)` : `${color} (inactive)`}
-                    style={{ opacity: isActive ? 1 : 0.3 }}
+                    key={`${sample.petalColor}-${sample.centerColor ?? 'single'}-${idx}`}
+                    className="flowerz-palette-item flowerz-palette-active" 
+                    title={title}
                   >
-                    <FlowerzArt petalColor={color} />
+                    <FlowerzArt petalColor={sample.petalColor} centerColor={sample.centerColor ?? undefined} />
                   </div>
                 )
               })}
