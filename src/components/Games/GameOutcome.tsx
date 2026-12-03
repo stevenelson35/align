@@ -2,11 +2,14 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Icon } from '../UI/Icon'
 
 /** An end state stays visible until dismissed, including when motion is reduced. */
-export function GameOutcome({ success, title, children, onRetry }: {
+export function GameOutcome({ success, title, children, onRetry, onExit, retryLabel = 'Play again', exitLabel = 'See top scores' }: {
   success: boolean
   title: string
   children: ReactNode
   onRetry?: () => void
+  onExit?: () => void
+  retryLabel?: string
+  exitLabel?: string
 }) {
   const [dismissed, setDismissed] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -25,8 +28,18 @@ export function GameOutcome({ success, title, children, onRetry }: {
       <h2 id={titleId}>{title}</h2>
       <div>{children}</div>
       <div className="game-outcome-actions">
-        {onRetry && <button type="button" onClick={onRetry}>Play again</button>}
-        <button type="button" className={onRetry ? 'secondary' : ''} autoFocus onClick={() => dialog.current?.close()}>Review board</button>
+        {onRetry && <button type="button" onClick={onRetry}>{retryLabel}</button>}
+        <button
+          type="button"
+          className={onRetry ? 'secondary' : ''}
+          autoFocus
+          onClick={() => {
+            dialog.current?.close()
+            onExit?.()
+          }}
+        >
+          {onExit ? exitLabel : 'Review board'}
+        </button>
       </div>
     </dialog>
   )

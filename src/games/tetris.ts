@@ -282,7 +282,17 @@ export function stepGame(game: TetrisGame): TetrisGame {
   const nextNextType = randomTetromino()
 
   if (!canPlace(game.board, nextPiece, getShape(game.next, 0))) {
-    return { ...game, gameOver: true }
+    return {
+      ...game,
+      score: newScore,
+      linesCleared: newLinesCleared,
+      level: nextLevel,
+      blocksPlacedThisLevel: blocksThisLevel,
+      lastMoveWasRotation: false,
+      backToBackBonus: newBackToBackBonus,
+      comboCount: newComboCount,
+      gameOver: true,
+    }
   }
 
   return {

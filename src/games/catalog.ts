@@ -79,13 +79,13 @@ export const GAMES = [
     id: 'flowerz',
     name: 'Flowerz',
     description: 'Tap to place flowers and match three or more in a row to clear them and score. Complete each level before the board fills.',
-    scoreOrder: [],
+    scoreOrder: ['moves'],
   },
   {
     id: 'pipes',
     name: 'Pipes',
     description: 'Place pipe tiles to route the water to the goal before it runs out, or take turns with family to steer your own water home.',
-    scoreOrder: [],
+    scoreOrder: ['moves'],
   },
   {
     id: 'glider',
@@ -97,7 +97,7 @@ export const GAMES = [
     id: 'tetris',
     name: 'Tetris',
     description: 'Drop and rotate blocks to clear lines. Each level increases in speed. How high can you score?',
-    scoreOrder: [],
+    scoreOrder: ['moves'],
   },
 ] as const satisfies readonly GameDefinition[]
 
@@ -106,15 +106,16 @@ export const DEFAULT_PINNED_GAMES: GameId[] = ['lights-out', 'tower-of-hanoi', '
 
 export const gameById = (id: string) => GAMES.find((game) => game.id === id)
 
-/** Lower metric values win; each game declares which metrics matter and in what order. */
+/** Lower metric values usually win; point-scoring games rank larger scores first. */
 export function compareGameResults(gameId: GameId, a: GameResult, b: GameResult): number {
   const game = gameById(gameId)
   if (!game) throw new Error(`Unknown game: ${gameId}`)
+  const direction = gameId === 'tetris' || gameId === 'flowerz' || gameId === 'pipes' ? -1 : 1
   for (const metric of game.scoreOrder) {
     // No hints recorded = none taken.
     const missing = metric === 'hints' ? 0 : Number.POSITIVE_INFINITY
     const difference = (a[metric] ?? missing) - (b[metric] ?? missing)
-    if (difference) return difference
+    if (difference) return difference * direction
   }
   return 0
 }

@@ -792,7 +792,7 @@ service cloud.firestore {
       allow update: if (isMember() || isViewer())
         && id == request.auth.uid + '_' + request.resource.data.gameId
         && validGameHighScore(request.resource.data)
-        && request.resource.data.plays >= resource.data.plays
+        && request.resource.data.plays == resource.data.plays + 1
         && gameScoreBeats(request.resource.data, resource.data);
     }
 
@@ -826,8 +826,12 @@ service cloud.firestore {
     }
 
     function validGameResult(gameId, result) {
-      return gameId in ['lights-out', 'tower-of-hanoi', 'sliding-tiles', 'wordle', 'trail', 'balance', 'stars', 'blocks', 'combine']
-        && result is map && result.ms is int && result.ms > 0 && result.ms <= 3600000
+      return pointGame(gameId)
+        ? result is map
+          && result.keys().hasOnly(['moves'])
+          && result.moves is int && result.moves >= 0 && result.moves <= 100000000
+        : gameId in ['lights-out', 'tower-of-hanoi', 'sliding-tiles', 'wordle', 'trail', 'balance', 'stars', 'blocks', 'combine']
+          && result is map && result.ms is int && result.ms > 0 && result.ms <= 3600000
         // Hints taken (each a step shown): fewest first, then time.
         && (!('hints' in result) || (result.hints is int && result.hints >= 0 && result.hints <= 999))
         && (timedGame(gameId)
@@ -841,6 +845,10 @@ service cloud.firestore {
           : result.keys().hasOnly(['moves', 'ms', 'hints']) && result.moves is int && result.moves > 0 && result.moves <= 5000);
     }
 
+    function pointGame(gameId) {
+      return gameId in ['tetris', 'flowerz', 'pipes'];
+    }
+
     function scoreResult(score) {
       return score.get('best', {'moves': score.get('bestMoves', 5001), 'ms': score.get('bestMs', 3600001)});
     }
@@ -850,7 +858,9 @@ service cloud.firestore {
       let older = scoreResult(oldScore);
       let fewer = newer.get('hints', 0) < older.get('hints', 0);
       let same = newer.get('hints', 0) == older.get('hints', 0);
-      return timedGame(newScore.gameId)
+      return pointGame(newScore.gameId)
+        ? newer.moves >= older.moves
+        : timedGame(newScore.gameId)
         ? fewer || (same && newer.ms <= older.ms)
         : newScore.gameId == 'wordle'
         ? newer.guesses < older.guesses || (newer.guesses == older.guesses && newer.ms <= older.ms)

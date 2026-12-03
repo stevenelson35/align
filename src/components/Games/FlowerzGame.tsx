@@ -3,6 +3,8 @@ import { FLOWERZ_SIZE, newFlowerzGame, placeFlower, nextLevel, getLevelFlowerSam
 import { recordHighScore } from '../../firebase/games'
 import { useApp } from '../../hooks/useApp'
 import { celebrate } from '../../utils/celebrate'
+import { GameOutcome } from './GameOutcome'
+import { GameScoringGuide } from './GameScoringGuide'
 import { HighScoreLeaderboard } from './HighScoreLeaderboard'
 
 const FLOWERZ_COLORS: Record<FlowerzColor, string> = {
@@ -66,8 +68,10 @@ export function FlowerzGame() {
   const [hasMadeMove, setHasMadeMove] = useState(false)
   const [showLevelComplete, setShowLevelComplete] = useState(false)
   const [gameOverRecorded, setGameOverRecorded] = useState(false)
+  const [scoreSaveError, setScoreSaveError] = useState(false)
 
   const hasSavedGame = !!localStorage.getItem('align-flowerz-saved')
+  const gameEnded = game.over && game.queue.length > 0
   
   // Track if this is the initial game-over from loaded saved state
   const wasGameOverOnLoad = useRef(false)
@@ -77,16 +81,16 @@ export function FlowerzGame() {
 
   useEffect(() => {
     // Only record high score if game just became over during active play (not from loaded state)
-    if (!game.over || gameOverRecorded || !app.uid || wasGameOverOnLoad.current || !isActive) return
+    if (!gameEnded || gameOverRecorded || !app.uid || wasGameOverOnLoad.current || !isActive) return
     setGameOverRecorded(true)
-    recordHighScore(app.uid, 'flowerz', { moves: game.score, ms: 0 }).then(() => {
-      celebrate({ done: 1, total: 1, message: `Final Score: ${game.score}` })
-      // Clear saved game on completion
-      localStorage.removeItem('align-flowerz-saved')
+    localStorage.removeItem('align-flowerz-saved')
+    recordHighScore(app.uid, 'flowerz', { moves: game.score }).then((isBest) => {
+      if (isBest) celebrate({ done: 1, total: 1, message: 'New personal best!' })
     }).catch((err) => {
       console.error('Failed to record high score:', err)
+      setScoreSaveError(true)
     })
-  }, [game.over, game.score, gameOverRecorded, app.uid, isActive])
+  }, [gameEnded, game.score, gameOverRecorded, app.uid, isActive])
 
   function startNewGame() {
     const newGame = newFlowerzGame()
@@ -94,6 +98,7 @@ export function FlowerzGame() {
     setIsActive(true)
     setHasMadeMove(false)
     setGameOverRecorded(false)
+    setScoreSaveError(false)
     setShowLevelComplete(false)
     wasGameOverOnLoad.current = false
     localStorage.removeItem('align-flowerz-saved')
@@ -189,6 +194,7 @@ export function FlowerzGame() {
             <p className="muted">Match 3+ flowers of the same color to clear them. Clear the queue to advance levels!</p>
             <div className="flowerz-menu-buttons">
               <button type="button" className="flowerz-btn-primary" onClick={startNewGame}>Start New Game</button>
+              <GameScoringGuide game="flowerz" />
               {hasSavedGame && (
                 <button type="button" className="flowerz-btn-secondary" onClick={resumeSavedGame}>
                   Resume Game (Level {game.level})
@@ -274,8 +280,8 @@ export function FlowerzGame() {
                   </>
                 ) : (
                   <>
-                    <button type="button" className="flowerz-btn-primary" onClick={startNewGame}>Try Again</button>
-                    <button type="button" className="flowerz-btn-secondary" onClick={quit}>Quit</button>
+                    <button type="button" className="flowerz-btn-primary" onClick={startNewGame}>Start over</button>
+                    <button type="button" className="flowerz-btn-secondary" onClick={quit}>See top scores</button>
                   </>
                 )}
               </>
@@ -289,6 +295,14 @@ export function FlowerzGame() {
               </>
             )}
           </div>
+          {gameEnded && (
+            <GameOutcome success={false} title="Game over" onRetry={startNewGame} onExit={quit} retryLabel="Start over">
+              <p>The garden is full — those flowers put up a fight!</p>
+              <p><strong>{game.score.toLocaleString()} points</strong></p>
+              <p>You reached level {game.level} and placed {game.queued} flowers.</p>
+              {scoreSaveError && <p className="error small">Your score could not be saved. Please try again when you are online.</p>}
+            </GameOutcome>
+          )}
         </>
       )}
 

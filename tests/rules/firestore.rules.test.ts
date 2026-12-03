@@ -729,6 +729,26 @@ describe('games', () => {
     }))
   })
 
+  it('records point-game high scores and keeps the larger score', async () => {
+    const tetris = doc(db('steve'), 'gameHighScores/steve_tetris')
+    const flowerz = doc(db('steve'), 'gameHighScores/steve_flowerz')
+    await assertSucceeds(setDoc(tetris, {
+      uid: 'steve', gameId: 'tetris', best: { moves: 1200 }, plays: 1, updatedAt: new Date(),
+    }))
+    await assertSucceeds(updateDoc(tetris, {
+      best: { moves: 1400 }, plays: 2, updatedAt: new Date(),
+    }))
+    await assertFails(updateDoc(tetris, {
+      best: { moves: 1000 }, plays: 3, updatedAt: new Date(),
+    }))
+    await assertSucceeds(setDoc(flowerz, {
+      uid: 'steve', gameId: 'flowerz', best: { moves: 0 }, plays: 1, updatedAt: new Date(),
+    }))
+    await assertFails(setDoc(doc(db('wife'), 'gameHighScores/steve_flowerz'), {
+      uid: 'steve', gameId: 'flowerz', best: { moves: 500 }, plays: 1, updatedAt: new Date(),
+    }))
+  })
+
   it('accepts metric-based scores and only lets a player improve their result', async () => {
     const ref = doc(db('steve'), 'gameScores/steve_lights-out_2026-10-31')
     await assertSucceeds(setDoc(ref, {

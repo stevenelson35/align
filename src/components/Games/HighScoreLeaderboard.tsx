@@ -1,8 +1,6 @@
-import { useEffect, useState } from 'react'
-import { collection, onSnapshot, query, where } from 'firebase/firestore'
-import { db } from '../../firebase/config'
+import { useState } from 'react'
 import { useApp } from '../../hooks/useApp'
-import { type GameScore } from '../../firebase/games'
+import { useGameHighScores, type GameScore } from '../../firebase/games'
 import { type GameId } from '../../games/catalog'
 import { Icon } from '../UI/Icon'
 
@@ -12,37 +10,8 @@ import { Icon } from '../UI/Icon'
  */
 export function HighScoreLeaderboard({ gameId, gameName }: { gameId: GameId; gameName: string }) {
   const app = useApp()
-  const [scores, setScores] = useState<GameScore[]>([])
-  const [error, setError] = useState<string | null>(null)
+  const { scores, error } = useGameHighScores(gameId)
   const [opened, setOpened] = useState(true)
-
-  useEffect(() => {
-    const q = query(
-      collection(db, 'gameHighScores'),
-      where('gameId', '==', gameId),
-    )
-    return onSnapshot(
-      q,
-      (snap) => {
-        const data = snap.docs
-          .map((d) => {
-            const doc = d.data()
-            const best = doc.best ?? { moves: doc.bestMoves, ms: doc.bestMs }
-            return {
-              uid: doc.uid as string,
-              gameId: doc.gameId as GameId,
-              seed: 'all-time',
-              best,
-              plays: doc.plays as number,
-            }
-          })
-          .slice(0, 20) // Top 20
-        setScores(data)
-        setError(null)
-      },
-      (err) => setError(err.message),
-    )
-  }, [gameId])
 
   const getName = (uid: string) => {
     const name = app.household.members[uid]?.displayName ?? 'Family member'

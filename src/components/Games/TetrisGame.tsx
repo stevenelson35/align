@@ -4,6 +4,7 @@ import { recordHighScore } from '../../firebase/games'
 import { useApp } from '../../hooks/useApp'
 import { celebrate } from '../../utils/celebrate'
 import { GameOutcome } from './GameOutcome'
+import { GameScoringGuide } from './GameScoringGuide'
 import { HighScoreLeaderboard } from './HighScoreLeaderboard'
 import { Icon } from '../UI/Icon'
 
@@ -105,6 +106,7 @@ export function TetrisGame() {
   const [isActive, setIsActive] = useState(false)
   const [hasMadeMove, setHasMadeMove] = useState(false)
   const [gameOverRecorded, setGameOverRecorded] = useState(false)
+  const [scoreSaveError, setScoreSaveError] = useState(false)
   const stepIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const hasSavedGame = !!localStorage.getItem('align-tetris-saved')
@@ -137,12 +139,12 @@ export function TetrisGame() {
     // Only record high score if game just became over during active play (not from loaded state)
     if (!game.gameOver || gameOverRecorded || !app.uid || wasGameOverOnLoad.current || !isActive) return
     setGameOverRecorded(true)
-    recordHighScore(app.uid, 'tetris', { moves: game.score, ms: 0 }).then(() => {
-      celebrate({ done: 1, total: 1, message: `Final Score: ${game.score}` })
-      // Clear saved game on completion
-      localStorage.removeItem('align-tetris-saved')
+    localStorage.removeItem('align-tetris-saved')
+    recordHighScore(app.uid, 'tetris', { moves: game.score }).then((isBest) => {
+      if (isBest) celebrate({ done: 1, total: 1, message: 'New personal best!' })
     }).catch((err) => {
       console.error('Failed to record high score:', err)
+      setScoreSaveError(true)
     })
   }, [game.gameOver, game.score, gameOverRecorded, app.uid, isActive])
 
@@ -152,6 +154,7 @@ export function TetrisGame() {
     setIsActive(true)
     setHasMadeMove(false)
     setGameOverRecorded(false)
+    setScoreSaveError(false)
     wasGameOverOnLoad.current = false
     localStorage.removeItem('align-tetris-saved')
   }
@@ -264,6 +267,7 @@ export function TetrisGame() {
             <p className="muted">Classic block-dropping puzzle. Clear lines to advance levels. Speed increases each level.</p>
             <div className="tetris-menu-buttons">
               <button type="button" className="tetris-btn-primary" onClick={startNewGame}>Start New Game</button>
+              <GameScoringGuide game="tetris" />
               {hasSavedGame && (
                 <button type="button" className="tetris-btn-secondary" onClick={resumeSavedGame}>
                   Resume Game (Level {game.level})
@@ -317,8 +321,8 @@ export function TetrisGame() {
           <div className="tetris-action-buttons">
             {game.gameOver ? (
               <>
-                <button type="button" className="tetris-btn-primary" onClick={startNewGame}>Play Again</button>
-                <button type="button" className="tetris-btn-secondary" onClick={quit}>Quit</button>
+                <button type="button" className="tetris-btn-primary" onClick={startNewGame}>Start over</button>
+                <button type="button" className="tetris-btn-secondary" onClick={quit}>See top scores</button>
               </>
             ) : (
               <>
@@ -332,9 +336,11 @@ export function TetrisGame() {
           </div>
 
           {game.gameOver && (
-            <GameOutcome success={false} title="Game Over" onRetry={startNewGame}>
-              <p>Final Score: {game.score}</p>
+            <GameOutcome success={false} title="Game over" onRetry={startNewGame} onExit={quit} retryLabel="Start over">
+              <p>Great stacking! Your final score is</p>
+              <p><strong>{game.score.toLocaleString()} points</strong></p>
               <p>Level: {game.level} · Lines Cleared: {game.linesCleared}</p>
+              {scoreSaveError && <p className="error small">Your score could not be saved. Please try again when you are online.</p>}
             </GameOutcome>
           )}
         </article>

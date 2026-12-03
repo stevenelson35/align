@@ -7999,6 +7999,19 @@ a.entry-title .icon:last-child {
 .game-outcome-icon { position: relative; font-size: 2.8rem; color: var(--brand); }
 .game-outcome-icon .icon { width: 1.2em; height: 1.2em; }
 .game-outcome-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.game-scoring-guide { width: min(90vw, 28rem); max-height: 88dvh; overflow-y: auto; box-sizing: border-box; border: 1px solid var(--border); border-radius: 1rem; padding: 1.1rem; color: var(--text); background: var(--surface); box-shadow: 0 12px 40px #0006; }
+.game-scoring-guide::backdrop { background: #101725b8; }
+.game-scoring-guide h2 { margin: 0 2rem 0.6rem 0; font-size: 1.35rem; }
+.game-scoring-guide p { margin: 0.65rem 0 0; font-size: 0.9rem; line-height: 1.35; }
+.game-scoring-close { position: absolute; top: 0.45rem; right: 0.55rem; min-width: 2rem; min-height: 2rem; padding: 0; border: 0; font-size: 1.5rem; line-height: 1; background: transparent; }
+.game-scoring-open { align-self: center; border: 0; background: transparent; color: var(--brand); text-decoration: underline; }
+.scoring-example { display: flex; justify-content: center; align-items: center; min-height: 2.4rem; margin: 0.25rem 0; }
+.scoring-example-tetris { display: grid; grid-template-columns: repeat(6, 0.85rem); gap: 2px; }
+.scoring-example-tetris span { width: 0.85rem; height: 0.85rem; border-radius: 2px; background: #47bfe8; box-shadow: inset 0 0 0 1px #137da0; }
+.scoring-example-flowerz { gap: 0.35rem; color: #0066ff; font-size: 2rem; line-height: 1; }
+.scoring-points { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.8rem; margin: 0.7rem 0 0; padding: 0.65rem; border-radius: 0.6rem; background: var(--surface-2); font-size: 0.88rem; }
+.scoring-points div { display: contents; }
+.scoring-points dd { margin: 0; text-align: right; font-weight: 700; }
 .game-fireworks { width: min(100%, 14rem); height: 5rem; margin-bottom: -2.5rem; overflow: visible; fill: none; stroke-width: 4; stroke-linecap: round; pointer-events: none; }
 .game-fireworks .burst { stroke: #f0ad25; animation: game-burst 1s ease-out both; transform-box: fill-box; transform-origin: center; }
 .game-fireworks .two { stroke: #e05a92; animation-delay: 0.3s; }
