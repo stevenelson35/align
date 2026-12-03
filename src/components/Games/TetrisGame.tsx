@@ -59,8 +59,8 @@ function TetrisBoard({ game }: { game: TetrisGame }) {
   )
 }
 
-function NextPiecePreview({ nextPiece }: { nextPiece: string }) {
-  const shapes: Record<string, number[][]> = {
+function NextPiecePreview({ nextPiece }: { nextPiece: Tetromino }) {
+  const shapes: Record<Tetromino, number[][]> = {
     I: [[1, 1, 1, 1]],
     O: [[1, 1], [1, 1]],
     T: [[1, 1, 1], [0, 1, 0]],
@@ -69,8 +69,8 @@ function NextPiecePreview({ nextPiece }: { nextPiece: string }) {
     L: [[1, 0, 0], [1, 1, 1]],
     J: [[0, 0, 1], [1, 1, 1]],
   }
-  const shape = shapes[nextPiece] || shapes.O
-  const colors: Record<string, string> = {
+  const shape = shapes[nextPiece]
+  const colors: Record<Tetromino, string> = {
     I: 'cyan',
     O: 'yellow',
     T: 'purple',

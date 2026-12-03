@@ -28,12 +28,15 @@ function levelConfig(level: number): { colors: readonly FlowerzColor[]; queueSiz
   return { colors: FLOWERZ_COLORS.slice(0, colorCount), queueSize, butterflyChance }
 }
 
-/** Get stone block positions for a level. */
+/** Get stone block positions for a level.
+ * Caps stone density to ensure board remains playable: stones should not exceed 40% of board.
+ */
 function getStonePositions(level: number): Set<number> {
   const stones = new Set<number>()
   if (level === 1) return stones
   
   const center = 3 // Middle of 7x7 grid
+  const maxStones = Math.floor((FLOWERZ_SIZE * FLOWERZ_SIZE) * 0.4) // Max 40% stones to stay playable
   
   if (level === 2) {
     // Level 2: single center stone
@@ -59,37 +62,46 @@ function getStonePositions(level: number): Set<number> {
     addCornerTriangle(stones, FLOWERZ_SIZE - 1, FLOWERZ_SIZE - 1)
     addPlusPattern(stones, center, center)
   } else if (level === 6) {
-    // Level 6: seven stones in each corner (edge rings)
+    // Level 6: use corner triangles instead of rings to keep density down
     addCornerRing(stones, 0, 0) // Top-left
     addCornerRing(stones, 0, FLOWERZ_SIZE - 1) // Top-right
     addCornerRing(stones, FLOWERZ_SIZE - 1, 0) // Bottom-left
     addCornerRing(stones, FLOWERZ_SIZE - 1, FLOWERZ_SIZE - 1) // Bottom-right
   } else if (level === 7) {
-    // Level 7: seven stones in each corner + center stone
+    // Level 7: corner rings + center
     addCornerRing(stones, 0, 0)
     addCornerRing(stones, 0, FLOWERZ_SIZE - 1)
     addCornerRing(stones, FLOWERZ_SIZE - 1, 0)
     addCornerRing(stones, FLOWERZ_SIZE - 1, FLOWERZ_SIZE - 1)
     stones.add(center * FLOWERZ_SIZE + center)
   } else if (level === 8) {
-    // Level 8: seven stones in each corner + center plus
+    // Level 8: corner rings + center plus
     addCornerRing(stones, 0, 0)
     addCornerRing(stones, 0, FLOWERZ_SIZE - 1)
     addCornerRing(stones, FLOWERZ_SIZE - 1, 0)
     addCornerRing(stones, FLOWERZ_SIZE - 1, FLOWERZ_SIZE - 1)
     addPlusPattern(stones, center, center)
   } else {
-    // Higher levels: increasingly complex patterns
+    // Higher levels: same pattern but cap density
     addCornerRing(stones, 0, 0)
     addCornerRing(stones, 0, FLOWERZ_SIZE - 1)
     addCornerRing(stones, FLOWERZ_SIZE - 1, 0)
     addCornerRing(stones, FLOWERZ_SIZE - 1, FLOWERZ_SIZE - 1)
     addPlusPattern(stones, center, center)
-    // Add additional side stones for level 9+
-    if (level >= 9) {
-      addPlusPattern(stones, center, 1)
-      addPlusPattern(stones, center, FLOWERZ_SIZE - 2)
-    }
+  }
+  
+  // Cap stone density at 40% to ensure playability
+  if (stones.size > maxStones) {
+    // Convert to array, sort by distance from center, and keep the closest ones
+    const stoneArray = Array.from(stones)
+    stoneArray.sort((a, b) => {
+      const aRow = Math.floor(a / FLOWERZ_SIZE), aCol = a % FLOWERZ_SIZE
+      const bRow = Math.floor(b / FLOWERZ_SIZE), bCol = b % FLOWERZ_SIZE
+      const aDist = Math.abs(aRow - center) + Math.abs(aCol - center)
+      const bDist = Math.abs(bRow - center) + Math.abs(bCol - center)
+      return aDist - bDist
+    })
+    return new Set(stoneArray.slice(0, maxStones))
   }
   
   return stones
@@ -206,6 +218,59 @@ export function findMatches(cells: FlowerzCell[], centers: (FlowerzColor | null)
     return null
   }
   
+  // Check if a region has 3+ flowers in a continuous row or column
+  const regionHasLine = (region: Set<number>, color: FlowerzColor): Set<number> => {
+    const matchedInRegion = new Set<number>()
+    
+    // Check rows
+    for (let row = 0; row < FLOWERZ_SIZE; row++) {
+      let consecutive = 0
+      let consecutiveIndices: number[] = []
+      
+      for (let col = 0; col < FLOWERZ_SIZE; col++) {
+        const idx = row * FLOWERZ_SIZE + col
+        if (region.has(idx) && getPetalColor(cells[idx]) === color) {
+          consecutive++
+          consecutiveIndices.push(idx)
+        } else {
+          if (consecutive >= 3) {
+            consecutiveIndices.forEach(i => matchedInRegion.add(i))
+          }
+          consecutive = 0
+          consecutiveIndices = []
+        }
+      }
+      if (consecutive >= 3) {
+        consecutiveIndices.forEach(i => matchedInRegion.add(i))
+      }
+    }
+    
+    // Check columns
+    for (let col = 0; col < FLOWERZ_SIZE; col++) {
+      let consecutive = 0
+      let consecutiveIndices: number[] = []
+      
+      for (let row = 0; row < FLOWERZ_SIZE; row++) {
+        const idx = row * FLOWERZ_SIZE + col
+        if (region.has(idx) && getPetalColor(cells[idx]) === color) {
+          consecutive++
+          consecutiveIndices.push(idx)
+        } else {
+          if (consecutive >= 3) {
+            consecutiveIndices.forEach(i => matchedInRegion.add(i))
+          }
+          consecutive = 0
+          consecutiveIndices = []
+        }
+      }
+      if (consecutive >= 3) {
+        consecutiveIndices.forEach(i => matchedInRegion.add(i))
+      }
+    }
+    
+    return matchedInRegion
+  }
+  
   // Flood fill to find all connected flowers of the same petal color
   const floodFill = (startIdx: number, color: FlowerzColor): Set<number> => {
     const region = new Set<number>()
@@ -247,9 +312,10 @@ export function findMatches(cells: FlowerzCell[], centers: (FlowerzColor | null)
     
     const region = floodFill(idx, petalColor)
     
-    // Only match regions with 3+ flowers
-    if (region.size >= 3) {
-      for (const regionIdx of region) {
+    // Only match regions that contain 3+ flowers in a continuous row or column
+    const matchedInRegion = regionHasLine(region, petalColor)
+    if (matchedInRegion.size > 0) {
+      for (const regionIdx of matchedInRegion) {
         matched.add(regionIdx)
         if (centers[regionIdx]) {
           centerColors.set(regionIdx, centers[regionIdx]!)
@@ -435,9 +501,17 @@ export function placeFlower(game: FlowerzGame, index: number): FlowerzGame | nul
   const newMoves = game.moves + 1
   const isFull = !cells.some((c, idx) => c === null && cells[idx] !== 'stone')
   
-  // Check if level is complete (all queued flowers placed)
+  // Game ends when: (1) all queue is gone, OR (2) board is full and next item can't be placed
   const levelComplete = queue.length === 0
-  const over = levelComplete || (isFull && queue.length === 0)
+  let over = levelComplete
+  if (isFull && queue.length > 0) {
+    // Board is full, check if next item can be placed (check for empty cells or butterflies that work on existing flowers)
+    const nextItem = queue[0]
+    const canPlaceNext = nextItem === null || typeof nextItem === 'object' && nextItem.type === 'butterfly'
+      ? true  // Butterflies can go on existing flowers
+      : cells.some(c => c === null)  // Regular flowers need empty cells
+    over = !canPlaceNext
+  }
   
   return {
     cells,
