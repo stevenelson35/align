@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { FLOWERZ_SIZE, newFlowerzGame, placeFlower, nextLevel, getLevelFlowerSamples, type FlowerzColor, type FlowerzGame, type FlowerzCell } from '../../games/flowerz'
 import { recordHighScore } from '../../firebase/games'
 import { useApp } from '../../hooks/useApp'
@@ -68,13 +68,22 @@ export function FlowerzGame() {
   const [gameOverRecorded, setGameOverRecorded] = useState(false)
 
   const hasSavedGame = !!localStorage.getItem('align-flowerz-saved')
+  
+  // Track if this is the initial game-over from loaded saved state
+  const wasGameOverOnLoad = useRef(false)
+  if (!isActive && game.over && !wasGameOverOnLoad.current) {
+    wasGameOverOnLoad.current = true
+  }
 
   useEffect(() => {
-    if (!game.over || gameOverRecorded || !app.uid) return
+    // Only record high score if game just became over while playing (not from loaded state)
+    if (!isActive || !game.over || gameOverRecorded || !app.uid || wasGameOverOnLoad.current) return
     setGameOverRecorded(true)
     recordHighScore(app.uid, 'flowerz', { moves: game.score, ms: 0 }).catch(() => {})
     celebrate({ done: 1, total: 1, message: `Final Score: ${game.score}` })
-  }, [game.over, game.score, gameOverRecorded, app.uid])
+    // Clear saved game on completion
+    localStorage.removeItem('align-flowerz-saved')
+  }, [isActive, game.over, game.score, gameOverRecorded, app.uid])
 
   function startNewGame() {
     const newGame = newFlowerzGame()
@@ -82,12 +91,15 @@ export function FlowerzGame() {
     setIsActive(true)
     setHasMadeMove(false)
     setGameOverRecorded(false)
+    setShowLevelComplete(false)
+    wasGameOverOnLoad.current = false
     localStorage.removeItem('align-flowerz-saved')
   }
 
   function resumeSavedGame() {
     setIsActive(true)
     setHasMadeMove(true)
+    wasGameOverOnLoad.current = false
   }
 
   function saveAndQuit() {
@@ -99,6 +111,8 @@ export function FlowerzGame() {
   function quit() {
     setIsActive(false)
     setHasMadeMove(false)
+    // Clear saved game when quitting to reset for new game start
+    localStorage.removeItem('align-flowerz-saved')
   }
 
   function click(index: number) {
@@ -164,17 +178,20 @@ export function FlowerzGame() {
       </div>
 
       {!isActive ? (
-        <div className="flowerz-start-menu">
-          <p className="muted">Match 3+ flowers of the same color to clear them. Clear the queue to advance levels!</p>
-          <div className="flowerz-menu-buttons">
-            <button type="button" className="flowerz-btn-primary" onClick={startNewGame}>Start New Game</button>
-            {hasSavedGame && (
-              <button type="button" className="flowerz-btn-secondary" onClick={resumeSavedGame}>
-                Resume Game (Level {game.level})
-              </button>
-            )}
+        <>
+          <div className="flowerz-start-menu">
+            <p className="muted">Match 3+ flowers of the same color to clear them. Clear the queue to advance levels!</p>
+            <div className="flowerz-menu-buttons">
+              <button type="button" className="flowerz-btn-primary" onClick={startNewGame}>Start New Game</button>
+              {hasSavedGame && (
+                <button type="button" className="flowerz-btn-secondary" onClick={resumeSavedGame}>
+                  Resume Game (Level {game.level})
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+          <HighScoreLeaderboard gameId="flowerz" gameName="Flowerz" />
+        </>
       ) : (
         <>
           <div className="flowerz-info-compact">
@@ -268,8 +285,6 @@ export function FlowerzGame() {
           </div>
         </div>
       )}
-
-      <HighScoreLeaderboard gameId="flowerz" gameName="Flowerz" />
     </section>
   )
 }

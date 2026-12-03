@@ -110,6 +110,12 @@ export function TetrisGame() {
   const hasSavedGame = !!localStorage.getItem('align-tetris-saved')
   const speed = useMemo(() => getLevelSpeed(game.level), [game.level])
   const blocksRemaining = useMemo(() => getBlocksRemaining(game), [game])
+  
+  // Track if this is the initial game-over from loaded saved state
+  const wasGameOverOnLoad = useRef(false)
+  if (!isActive && game.gameOver && !wasGameOverOnLoad.current) {
+    wasGameOverOnLoad.current = true
+  }
 
   useEffect(() => {
     if (!isActive || game.gameOver) {
@@ -128,11 +134,14 @@ export function TetrisGame() {
   }, [isActive, game.gameOver, speed])
 
   useEffect(() => {
-    if (!game.gameOver || gameOverRecorded || !app.uid) return
+    // Only record high score if game just became over while playing (not from loaded state)
+    if (!isActive || !game.gameOver || gameOverRecorded || !app.uid || wasGameOverOnLoad.current) return
     setGameOverRecorded(true)
     recordHighScore(app.uid, 'tetris', { moves: game.score, ms: 0 }).catch(() => {})
     celebrate({ done: 1, total: 1, message: `Final Score: ${game.score}` })
-  }, [game.gameOver, game.score, gameOverRecorded, app.uid])
+    // Clear saved game on completion
+    localStorage.removeItem('align-tetris-saved')
+  }, [isActive, game.gameOver, game.score, gameOverRecorded, app.uid])
 
   function startNewGame() {
     const newGame = newTetrisGame()
@@ -140,12 +149,14 @@ export function TetrisGame() {
     setIsActive(true)
     setHasMadeMove(false)
     setGameOverRecorded(false)
+    wasGameOverOnLoad.current = false
     localStorage.removeItem('align-tetris-saved')
   }
 
   function resumeSavedGame() {
     setIsActive(true)
     setHasMadeMove(true)
+    wasGameOverOnLoad.current = false
   }
 
   function saveAndQuit() {
@@ -157,6 +168,8 @@ export function TetrisGame() {
   function quit() {
     setIsActive(false)
     setHasMadeMove(false)
+    // Clear saved game when quitting to reset for new game start
+    localStorage.removeItem('align-tetris-saved')
   }
 
   function handleMovePieceClick(dx: number) {
@@ -243,17 +256,20 @@ export function TetrisGame() {
       </header>
       
       {!isActive ? (
-        <article className="game-card card tetris-start-menu">
-          <p className="muted">Classic block-dropping puzzle. Clear lines to advance levels. Speed increases each level.</p>
-          <div className="tetris-menu-buttons">
-            <button type="button" className="tetris-btn-primary" onClick={startNewGame}>Start New Game</button>
-            {hasSavedGame && (
-              <button type="button" className="tetris-btn-secondary" onClick={resumeSavedGame}>
-                Resume Game (Level {game.level})
-              </button>
-            )}
-          </div>
-        </article>
+        <>
+          <article className="game-card card tetris-start-menu">
+            <p className="muted">Classic block-dropping puzzle. Clear lines to advance levels. Speed increases each level.</p>
+            <div className="tetris-menu-buttons">
+              <button type="button" className="tetris-btn-primary" onClick={startNewGame}>Start New Game</button>
+              {hasSavedGame && (
+                <button type="button" className="tetris-btn-secondary" onClick={resumeSavedGame}>
+                  Resume Game (Level {game.level})
+                </button>
+              )}
+            </div>
+          </article>
+          <HighScoreLeaderboard gameId="tetris" gameName="Tetris" />
+        </>
       ) : (
         <article className="tetris-container">
           <div className="tetris-info">
@@ -320,8 +336,6 @@ export function TetrisGame() {
           )}
         </article>
       )}
-      
-      <HighScoreLeaderboard gameId="tetris" gameName="Tetris" />
     </section>
   )
 }
