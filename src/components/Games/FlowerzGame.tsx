@@ -68,7 +68,7 @@ export function FlowerzGame() {
   const [hasMadeMove, setHasMadeMove] = useState(false)
   const [showLevelComplete, setShowLevelComplete] = useState(false)
   const [gameOverRecorded, setGameOverRecorded] = useState(false)
-  const [scoreSaveError, setScoreSaveError] = useState(false)
+  const [scoreSaveError, setScoreSaveError] = useState<string | null>(null)
 
   const hasSavedGame = !!localStorage.getItem('align-flowerz-saved')
   const gameEnded = game.over && game.queue.length > 0
@@ -88,7 +88,7 @@ export function FlowerzGame() {
       if (isBest) celebrate({ done: 1, total: 1, message: 'New personal best!' })
     }).catch((err) => {
       console.error('Failed to record high score:', err)
-      setScoreSaveError(true)
+      setScoreSaveError(err instanceof Error ? err.message : 'Unknown save error')
     })
   }, [gameEnded, game.score, gameOverRecorded, app.uid, isActive])
 
@@ -98,7 +98,7 @@ export function FlowerzGame() {
     setIsActive(true)
     setHasMadeMove(false)
     setGameOverRecorded(false)
-    setScoreSaveError(false)
+    setScoreSaveError(null)
     setShowLevelComplete(false)
     wasGameOverOnLoad.current = false
     localStorage.removeItem('align-flowerz-saved')
@@ -108,6 +108,17 @@ export function FlowerzGame() {
     setIsActive(true)
     setHasMadeMove(true)
     wasGameOverOnLoad.current = false
+  }
+
+  function retryScoreSave() {
+    if (!app.uid) return
+    setScoreSaveError(null)
+    recordHighScore(app.uid, 'flowerz', { moves: game.score }).then((isBest) => {
+      if (isBest) celebrate({ done: 1, total: 1, message: 'New personal best!' })
+    }).catch((err) => {
+      console.error('Failed to record high score:', err)
+      setScoreSaveError(err instanceof Error ? err.message : 'Unknown save error')
+    })
   }
 
   function saveAndQuit() {
@@ -300,7 +311,11 @@ export function FlowerzGame() {
               <p>The garden is full — those flowers put up a fight!</p>
               <p><strong>{game.score.toLocaleString()} points</strong></p>
               <p>You reached level {game.level} and placed {game.queued} flowers.</p>
-              {scoreSaveError && <p className="error small">Your score could not be saved. Please try again when you are online.</p>}
+              {scoreSaveError && (
+                <p className="error small">
+                  Your score could not be saved ({scoreSaveError}). <button type="button" className="link-button" onClick={retryScoreSave}>Try saving again</button>
+                </p>
+              )}
             </GameOutcome>
           )}
         </>

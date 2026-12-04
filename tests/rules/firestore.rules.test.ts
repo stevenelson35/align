@@ -747,6 +747,15 @@ describe('games', () => {
     await assertFails(setDoc(doc(db('wife'), 'gameHighScores/steve_flowerz'), {
       uid: 'steve', gameId: 'flowerz', best: { moves: 500 }, plays: 1, updatedAt: new Date(),
     }))
+    const legacy = doc(db('steve'), 'gameHighScores/steve_pipes')
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore() as unknown as Firestore, 'gameHighScores/steve_pipes'), {
+        uid: 'steve', gameId: 'pipes', best: { moves: 900, ms: 0 }, plays: 1, updatedAt: new Date(),
+      })
+    })
+    await assertSucceeds(setDoc(legacy, {
+      uid: 'steve', gameId: 'pipes', best: { moves: 900 }, plays: 2, updatedAt: new Date(),
+    }))
   })
 
   it('accepts metric-based scores and only lets a player improve their result', async () => {

@@ -292,32 +292,24 @@ export async function recordHighScore(uid: string, gameId: GameId, result: GameR
     const oldBest = data
       ? (data.best as GameResult | undefined) ?? { moves: data.bestMoves as number, ms: data.bestMs as number }
       : undefined
-    const isBest = !oldBest || compareGameResults(gameId, result, oldBest) < 0
-    if (isBest) {
-      transaction.set(
-        ref,
-        {
-          uid,
-          gameId,
-          best: result,
-          plays: data ? (data.plays as number) + 1 : 1,
-          updatedAt: serverTimestamp(),
-        },
-      )
-    } else if (data) {
-      transaction.update(ref, { plays: (data.plays as number) + 1, updatedAt: serverTimestamp() })
-    } else {
-      transaction.set(
-        ref,
-        {
-          uid,
-          gameId,
-          best: result,
-          plays: 1,
-          updatedAt: serverTimestamp(),
-        },
-      )
-    }
+    const submitted = gameId === 'tetris' || gameId === 'flowerz' || gameId === 'pipes'
+      ? { moves: result.moves ?? 0 }
+      : result
+    const isBest = !oldBest || compareGameResults(gameId, submitted, oldBest) < 0
+    const winning = isBest ? submitted : oldBest!
+    const best = gameId === 'tetris' || gameId === 'flowerz' || gameId === 'pipes'
+      ? { moves: winning.moves ?? 0 }
+      : winning
+    transaction.set(
+      ref,
+      {
+        uid,
+        gameId,
+        best,
+        plays: ((data?.plays as number | undefined) ?? 0) + 1,
+        updatedAt: serverTimestamp(),
+      },
+    )
     return isBest
   })
 }

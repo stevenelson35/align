@@ -106,7 +106,7 @@ export function TetrisGame() {
   const [isActive, setIsActive] = useState(false)
   const [hasMadeMove, setHasMadeMove] = useState(false)
   const [gameOverRecorded, setGameOverRecorded] = useState(false)
-  const [scoreSaveError, setScoreSaveError] = useState(false)
+  const [scoreSaveError, setScoreSaveError] = useState<string | null>(null)
   const stepIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const hasSavedGame = !!localStorage.getItem('align-tetris-saved')
@@ -144,7 +144,7 @@ export function TetrisGame() {
       if (isBest) celebrate({ done: 1, total: 1, message: 'New personal best!' })
     }).catch((err) => {
       console.error('Failed to record high score:', err)
-      setScoreSaveError(true)
+      setScoreSaveError(err instanceof Error ? err.message : 'Unknown save error')
     })
   }, [game.gameOver, game.score, gameOverRecorded, app.uid, isActive])
 
@@ -154,7 +154,7 @@ export function TetrisGame() {
     setIsActive(true)
     setHasMadeMove(false)
     setGameOverRecorded(false)
-    setScoreSaveError(false)
+    setScoreSaveError(null)
     wasGameOverOnLoad.current = false
     localStorage.removeItem('align-tetris-saved')
   }
@@ -163,6 +163,17 @@ export function TetrisGame() {
     setIsActive(true)
     setHasMadeMove(true)
     wasGameOverOnLoad.current = false
+  }
+
+  function retryScoreSave() {
+    if (!app.uid) return
+    setScoreSaveError(null)
+    recordHighScore(app.uid, 'tetris', { moves: game.score }).then((isBest) => {
+      if (isBest) celebrate({ done: 1, total: 1, message: 'New personal best!' })
+    }).catch((err) => {
+      console.error('Failed to record high score:', err)
+      setScoreSaveError(err instanceof Error ? err.message : 'Unknown save error')
+    })
   }
 
   function saveAndQuit() {
@@ -340,7 +351,11 @@ export function TetrisGame() {
               <p>Great stacking! Your final score is</p>
               <p><strong>{game.score.toLocaleString()} points</strong></p>
               <p>Level: {game.level} · Lines Cleared: {game.linesCleared}</p>
-              {scoreSaveError && <p className="error small">Your score could not be saved. Please try again when you are online.</p>}
+              {scoreSaveError && (
+                <p className="error small">
+                  Your score could not be saved ({scoreSaveError}). <button type="button" className="link-button" onClick={retryScoreSave}>Try saving again</button>
+                </p>
+              )}
             </GameOutcome>
           )}
         </article>
