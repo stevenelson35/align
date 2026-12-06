@@ -26,6 +26,7 @@ import { earnDaily } from '../../firebase/play'
 import { sendToInbox } from '../../firebase/inbox'
 import { today } from '../../engine/dates'
 import { challengeNotification } from './wordleNotification'
+import { WordleWordHelp } from './WordleWordHelp'
 
 const seconds = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`
 
@@ -598,6 +599,7 @@ export function WordleGame({ challenge, day, daily = false }: { challenge?: Game
                     && !wordleChallengeFinished(challenge.players ?? [challenge.to], activeChallengeProgress)
                     && ' Other players can keep going.'}
                 </p>
+                {game.answer && <WordleWordHelp key={game.answer} word={game.answer} />}
                 {challenge?.challengeType !== 'invite' && challenge?.payload?.puzzleId && (
                   <div className="wordle-challenge-summary">
                     <strong>Challenge player results</strong>

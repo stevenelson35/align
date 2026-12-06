@@ -1,5 +1,6 @@
 import { SECTIONS } from './menu'
 import { HELP_TOPICS, type HelpTopicId } from '../help/topics'
+import { gameById } from '../games/catalog'
 
 // Hash routes (/#/...) so Turbify's static hosting needs no rewrite rules (DESIGN.md §4).
 
@@ -104,6 +105,7 @@ export function parseRoute(hash: string): Route {
       if (parts[1] === 'daily' && parts[2]) return { view: 'games', gameId: parts[2], daily: true }
       if (parts[1] === 'play' && parts[2])
         return /^\d{4}-\d{2}-\d{2}$/.test(parts[3] ?? '') ? { view: 'games', gameId: parts[2], day: parts[3] } : { view: 'games', gameId: parts[2] }
+      if (parts[1] && gameById(parts[1])) return { view: 'games', gameId: parts[1] }
       return parts[1] ? { view: 'games', challengeId: parts[1] } : { view: 'games' }
     case 'day':
       if (/^\d{4}-\d{2}-\d{2}$/.test(parts[1] ?? '')) return { view: 'day', day: parts[1] }

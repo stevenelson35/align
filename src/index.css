@@ -5914,6 +5914,24 @@ input.ladder-sparks {
 .wordle-result {
   text-align: center;
 }
+.wordle-word-help {
+  width: min(100%, 28rem);
+  margin-inline: auto;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 88%, var(--brand));
+}
+.wordle-word-help summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.wordle-word-help p {
+  margin: 0.45rem 0 0;
+}
+.wordle-word-help-body {
+  line-height: 1.35;
+}
 .wordle-game-playing {
   min-width: 0;
 }

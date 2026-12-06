@@ -16,6 +16,11 @@ const household = {
 } as unknown as Household
 
 describe('texting', () => {
+  it('opens a direct game name as a game instead of a challenge id', () => {
+    expect(parseRoute('#/games/stars')).toEqual({ view: 'games', gameId: 'stars' })
+    expect(parseRoute('#/games/invitation-id')).toEqual({ view: 'games', challengeId: 'invitation-id' })
+  })
+
   it('round-trips both photo views without changing the existing photos route', () => {
     expect(parseRoute(routeHash({ view: 'photos' }))).toEqual({ view: 'photos' })
     expect(routeHash({ view: 'photos', browser: true })).toBe('#/photos/browse')
