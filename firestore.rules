@@ -11,7 +11,10 @@ service cloud.firestore {
     }
 
     function roleOf(uid) {
-      return get(/databases/$(database)/documents/household/main).data.members.get(uid, {}).get('role', '');
+      let household = /databases/$(database)/documents/household/main;
+      return exists(household)
+        ? get(household).data.get('members', {}).get(uid, {}).get('role', '')
+        : '';
     }
 
     function isMember() {
@@ -1173,9 +1176,9 @@ service cloud.firestore {
 
     match /gameChallenges/{id} {
       allow read: if (isMember() || isViewer()) && (
-        resource.data.from == request.auth.uid
-        || resource.data.to == request.auth.uid
-        || ('participants' in resource.data && request.auth.uid in resource.data.participants)
+        resource.data.get('from', '') == request.auth.uid
+        || resource.data.get('to', '') == request.auth.uid
+        || request.auth.uid in resource.data.get('participants', [])
       );
       allow create: if (isMember() || isViewer())
         && request.resource.data.keys().hasOnly(['gameId', 'from', 'to', 'seed', 'payload', 'status', 'createdAt'])

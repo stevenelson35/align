@@ -199,7 +199,7 @@ export function LogicGame({ id, daily = false }: { id: LogicGameId; daily?: bool
       <article className="game-card card">
         {!started && (
           <div className="logic-game-example">
-            <GameExample id={id} className="game-example" />
+            <GameExample id={id} />
           </div>
         )}
         <p className="small muted logic-rules">{RULES[id]}</p>

@@ -678,6 +678,29 @@ describe('games', () => {
     )))
   })
 
+  it('safely evaluates challenge queries with older documents missing optional fields', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const admin = ctx.firestore() as unknown as Firestore
+      await setDoc(doc(admin, 'gameChallenges/legacy-no-from'), {
+        gameId: 'lights-out', to: 'steve', seed: 'legacy', status: 'completed',
+      })
+      await setDoc(doc(admin, 'gameChallenges/legacy-no-to'), {
+        gameId: 'lights-out', from: 'steve', seed: 'legacy', status: 'completed',
+      })
+    })
+    await assertSucceeds(getDocs(query(collection(db('steve'), 'gameChallenges'), where('to', '==', 'steve'))))
+    await assertSucceeds(getDoc(doc(db('steve'), 'gameChallenges/legacy-no-to')))
+    await assertFails(getDoc(doc(db('wife'), 'gameChallenges/legacy-no-to')))
+  })
+
+  it('denies challenge reads cleanly while the household document is unavailable', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const admin = ctx.firestore() as unknown as Firestore
+      await deleteDoc(doc(admin, 'household/main'))
+    })
+    await assertFails(getDocs(query(collection(db('steve'), 'gameChallenges'), where('to', '==', 'steve'))))
+  })
+
   it('shares only colored Wordle rows with live challenge participants', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       const admin = ctx.firestore() as unknown as Firestore
