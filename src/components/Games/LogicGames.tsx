@@ -233,6 +233,7 @@ export function LogicGame({ id, daily = false }: { id: LogicGameId; daily?: bool
         )}
         {!started && solvedToday ? (
           <div className="logic-start">
+            <GameExample id={id} className="game-example-icon" />
             <p className="small">
               You’ve done today’s{mine ? `: ${resultText(mine.best)}` : ''}. A new one comes tomorrow.
             </p>

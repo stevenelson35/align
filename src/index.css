@@ -4490,6 +4490,13 @@ button.today-sheet-title {
   overflow: hidden;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.12);
 }
+.game-example-icon {
+  width: 3.5rem;
+  margin: 0 auto 0.5rem;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
 .game-example-wordle {
   width: min(7rem, 35vw);
   margin: 0.4rem 0;

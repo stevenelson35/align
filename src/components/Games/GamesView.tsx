@@ -345,6 +345,7 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
         <p className="small muted logic-rules">Switch off every light. Each tap flips that square and the ones above, below and beside it. Fewest moves wins, then fastest.</p>
         {!lightsStarted && lightsToday && (myLights || dailyDone.has('lights-out') || dailyFinishedHere(app.uid, 'lights-out', seed)) ? (
           <div className="logic-start">
+            <GameExample id="lights-out" className="game-example-icon" />
             <p className="small">You’ve done today’s{myLights ? `: ${formatGameResult('lights-out', myLights.best)}` : ''}. A new one comes tomorrow.</p>
             {lightsAfter}
           </div>
@@ -388,7 +389,6 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
           <div className="game-result">
             <p>{saved ? 'Result saved to the family leaderboard.' : saving ? 'Saving your result…' : 'Your puzzle is solved.'}</p>
             {error && <p className="error small">{error} <button type="button" className="link small" onClick={() => void saveResult(moves, elapsed, challengeId ? challenge ?? undefined : undefined)}>Try saving again</button></p>}
-            <GameExample id="lights-out" className="game-example-finished" />
             {challengeId ? <button type="button" className="secondary small" onClick={newPuzzle}>Back to games</button> : lightsAfter}
           </div>
         )}

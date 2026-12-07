@@ -22,6 +22,7 @@ import { Icon } from '../UI/Icon'
 import { WordleProgressBoard } from './WordleProgressBoard'
 import { WordleDailyResults } from './WordleDailyResults'
 import { GameExample } from './GameExample'
+import { dailyAfter, gameById } from '../../games/catalog'
 import { earnDaily } from '../../firebase/play'
 import { sendToInbox } from '../../firebase/inbox'
 import { today } from '../../engine/dates'
@@ -608,6 +609,13 @@ export function WordleGame({ challenge, day, daily = false }: { challenge?: Game
                       progress={activeChallengeProgress}
                       members={app.household.members}
                     />
+                  </div>
+                )}
+                {!challenge && daily && !earlier && (
+                  <div className="row wrap logic-after">
+                    <button type="button" onClick={() => app.navigate({ view: 'games', gameId: dailyAfter('wordle'), daily: true })}>
+                      Next daily: {gameById(dailyAfter('wordle'))?.name} <Icon name="chevron-right" />
+                    </button>
                   </div>
                 )}
                 {challenge && (

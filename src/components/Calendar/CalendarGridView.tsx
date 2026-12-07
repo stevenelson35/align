@@ -4,6 +4,7 @@ import { useApp, useData } from '../../hooks/useApp'
 import { bandColor, dayBands, gridDays, isOnCalendar, stepAnchor, type CalendarMode } from '../../utils/calendarGrid'
 import { relativeDay } from '../../utils/day'
 import { formatDay } from '../../engine/dates'
+import { googleCalendarDayUrl } from '../../utils/calendar'
 import { sortTasks } from '../../utils/tasks'
 import { HelpTip } from '../UI/HelpTip'
 import { Icon } from '../UI/Icon'
@@ -102,7 +103,9 @@ export function CalendarGridView() {
               </li>
             ))}
           </ul>
-          <button type="button" className="secondary small" onClick={() => app.navigate(selected === now ? { view: 'today' } : { view: 'day', day: selected })}>Open this day</button>
+          <a className="button-link" href={googleCalendarDayUrl(selected)} target="_blank" rel="noopener noreferrer" title="Opens this day in Google Calendar (new tab), where you can edit it">
+            Open / edit this day in Google Calendar
+          </a>
         </aside>
       </div>
     </section>
