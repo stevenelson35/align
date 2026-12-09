@@ -729,7 +729,10 @@ firestore.rules, firestore.indexes.json
   and production build pass. Phone-sized emulator checks cover default-off anonymous markers on regular/shared
   gifts, real claim/unclaim transactions, Wordle lost-response retry without a duplicate guess, the 30-second
   timeout, draft restoration and the guide's one-hint-per-opening behavior.
-- Web deployment and the live gift-indicator backfill remain pending.
+- Rules and web deployed. The live gift-indicator backfill wrote 25 anonymous status docs and verified them
+  against regular/shared claims; the migration lock is cleared. The migration uses REST (as `migrate-phase1`
+  does), since Admin SDK Firestore rejects token-only live credentials. Four migration regression tests cover
+  OAuth requests, pagination, anonymous counts and lock safety. No web redeployment is needed for this script fix.
 
 ### Found item stickers
 - Members can create private items and printable, customizable QR stickers in Found item stickers. A scan opens a
