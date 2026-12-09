@@ -1,8 +1,8 @@
 // Gift lists' data: the secret companion list (made when the first surprise idea is added) and claims. Claims are
 // queried by recipient, never for lists meant for you (the rules would refuse, and the point is not to know).
-import { collection, doc, onSnapshot, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore'
+import { collection, doc, increment, onSnapshot, query, runTransaction, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
-import type { GiftClaim, GiftPlan, Household, List, Task } from '../types'
+import type { GiftClaim, GiftClaimStatus, GiftPlan, Household, List, Task } from '../types'
 import { recipientKey, secretListFor, secretSharedWith } from '../utils/gifts'
 import { db } from './config'
 import { createList } from './db'
@@ -37,7 +37,7 @@ export function saveClaim(list: List, item: { id: string; title: string }, uid: 
   const ref = list.recipientIds
     ? doc(db, 'giftSharedGroups', list.id, 'claims', `${item.id}_${uid}`)
     : doc(db, 'giftClaims', `${item.id}_${uid}`)
-  return setDoc(ref, {
+  const data = {
     listId: list.id,
     itemId: item.id,
     recipientId: list.recipientIds ? `group:${list.id}` : recipientKey(list),
@@ -48,16 +48,41 @@ export function saveClaim(list: List, item: { id: string; title: string }, uid: 
     ...(patch.note?.trim() ? { note: patch.note.trim().slice(0, 500) } : {}),
     ...(patch.amount && patch.amount > 0 ? { amount: Math.min(100000, Math.round(patch.amount * 100) / 100) } : {}),
     updatedAt: serverTimestamp(),
+  }
+  return runTransaction(db, async (transaction) => {
+    const previous = await transaction.get(ref)
+    transaction.set(ref, data)
+    if (!previous.exists()) transaction.set(doc(db, 'giftClaimStatus', item.id), { listId: list.id, count: increment(1) }, { merge: true })
   })
 }
 
 export async function removeClaim(itemId: string, uid: string, list?: List) {
-  const batch = writeBatch(db)
-  batch.delete(list?.recipientIds
+  const ref = list?.recipientIds
     ? doc(db, 'giftSharedGroups', list.id, 'claims', `${itemId}_${uid}`)
-    : doc(db, 'giftClaims', `${itemId}_${uid}`))
-  batch.delete(doc(db, 'giftPlans', uid, 'items', itemId))
-  await batch.commit()
+    : doc(db, 'giftClaims', `${itemId}_${uid}`)
+  await runTransaction(db, async (transaction) => {
+    const previous = await transaction.get(ref)
+    if (previous.exists()) {
+      transaction.delete(ref)
+      transaction.update(doc(db, 'giftClaimStatus', itemId), { count: increment(-1) })
+    }
+    transaction.delete(doc(db, 'giftPlans', uid, 'items', itemId))
+  })
+}
+
+/** Only anonymous counts are read, and only after the recipient opts in. */
+export function useGiftClaimStatus(itemIds: string[], enabled: boolean) {
+  const key = enabled ? [...new Set(itemIds)].sort().join('|') : ''
+  const [data, setData] = useState<Record<string, Pick<GiftClaimStatus, 'count'>>>({})
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    const unsubs = (key ? key.split('|') : []).map((id) =>
+      onSnapshot(doc(db, 'giftClaimStatus', id),
+        (snap) => setData((previous) => ({ ...previous, [id]: { count: snap.exists() ? snap.data().count : 0 } })),
+        (err) => setError(err.message)))
+    return () => unsubs.forEach((unsubscribe) => unsubscribe())
+  }, [key])
+  return { status: enabled ? data : {}, error: enabled ? error : null }
 }
 
 /** Private shopping details are never stored on the shared claim. */

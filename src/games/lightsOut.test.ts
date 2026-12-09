@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareLightsOutScores, isLightsOutSolved, lightsOutBoard, lightsOutHint, lightsOutScramble, toggleLights } from './lightsOut'
+import { compareLightsOutScores, isLightsOutSolved, LIGHTS_OUT_BOTTOM_GUIDE, lightsOutBoard, lightsOutHint, lightsOutScramble, toggleLights } from './lightsOut'
 
 describe('Lights Out', () => {
   it('toggles a cell and its in-bounds neighbors', () => {
@@ -21,6 +21,31 @@ describe('Lights Out', () => {
 })
 
 describe('Lights Out hints', () => {
+  function correctBottomRow(bottom: string, top: string) {
+    let board = [...Array<boolean>(20).fill(false), ...[...bottom].map((bit) => bit === '1')]
+    for (let column = 0; column < 5; column++) if (top[column] === '1') board = toggleLights(board, column)
+    for (let row = 1; row < 5; row++) {
+      for (let column = 0; column < 5; column++) {
+        if (board[(row - 1) * 5 + column]) board = toggleLights(board, row * 5 + column)
+      }
+    }
+    return isLightsOutSolved(board)
+  }
+
+  it('every visual guide correction solves its bottom-row pattern after chasing', () => {
+    for (const { bottom, top } of LIGHTS_OUT_BOTTOM_GUIDE) {
+      expect(correctBottomRow(bottom, top), `${bottom} -> ${top}`).toBe(true)
+    }
+  })
+
+  it('the guide covers every solvable nonempty bottom-row-only pattern', () => {
+    for (let mask = 1; mask < 32; mask++) {
+      const bottom = mask.toString(2).padStart(5, '0')
+      const solvable = Array.from({ length: 32 }, (_, top) => top.toString(2).padStart(5, '0')).some((top) => correctBottomRow(bottom, top))
+      expect(LIGHTS_OUT_BOTTOM_GUIDE.some((entry) => entry.bottom === bottom), bottom).toBe(solvable)
+    }
+  })
+
   it('pressing each hint in turn switches every light off', () => {
     for (const seed of ['2026-11-27', '2026-11-28', 'practice-1']) {
       let board = lightsOutBoard(seed)

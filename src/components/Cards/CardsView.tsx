@@ -307,6 +307,7 @@ export function CardsView({ list }: { list: List }) {
             <RevealCard
               key={current.id}
               className="flashcard"
+              flip
               front={
                 <FlashFront
                   title={current.title}
@@ -326,7 +327,7 @@ export function CardsView({ list }: { list: List }) {
                 />
               }
               back={
-                <FlashBack title={current.title} customIcon={current.customIcon} notes={current.notes} place={geo ? places.get(current.id) : undefined} geo={geo} mapFirst={mapFirst && canMapFirst}>
+                <FlashBack title={current.title} customIcon={current.customIcon} notes={current.notes} place={geo ? places.get(current.id) : undefined} geo={geo}>
                   {currentElement && elements && <ElementAnswer info={currentElement} elements={elements} />}
                   {currentPhrase && <PhraseAnswer phrase={currentPhrase.phrase} lang={currentPhrase.lang} />}
                 </FlashBack>
@@ -643,12 +644,11 @@ function FlashFront({
   )
 }
 
-/** A card's back: the answer, and for a place a labeled map (capital marked, neighbors named), its borders, and
- *  Learn more. In Map first the front's words show too, since the front was only a map. */
-function FlashBack({ title, customIcon, notes, place, geo, mapFirst, children }: { title: string; customIcon?: string; notes?: string; place?: Place; geo: ReturnType<typeof useGeoIndex>; mapFirst: boolean; /** More to show under the answer (an element card's picture). */ children?: React.ReactNode }) {
+/** A card's back: the question for context, the answer, and any map or other answer details. */
+function FlashBack({ title, customIcon, notes, place, geo, children }: { title: string; customIcon?: string; notes?: string; place?: Place; geo: ReturnType<typeof useGeoIndex>; /** More to show under the answer (an element card's picture). */ children?: React.ReactNode }) {
   return (
     <div className="flash-back-wrap">
-      {mapFirst && place && <span className="flash-front"><ItemIcon value={customIcon} /> {title}</span>}
+      <span className="flash-front"><ItemIcon value={customIcon} /> {title}</span>
       <span className="flash-back">{notes || '(no answer written)'}</span>
       {place && geo && (
         <div className="flash-map">

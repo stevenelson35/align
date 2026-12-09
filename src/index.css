@@ -2661,6 +2661,47 @@ a.nav-link {
   text-align: center;
   padding: 1.25rem;
 }
+.flip-card {
+  perspective: 70rem;
+}
+.reveal-flip {
+  display: grid;
+  min-width: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.42s ease-in-out;
+}
+.flip-card.revealed .reveal-flip {
+  transform: rotateY(180deg);
+}
+.reveal-face {
+  grid-area: 1 / 1;
+  min-width: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.reveal-question {
+  display: grid;
+  align-content: center;
+  gap: 0.4rem;
+}
+.flip-card.revealed .reveal-question {
+  visibility: hidden;
+  transition: visibility 0s 0.21s;
+}
+.reveal-solution {
+  transform: rotateY(180deg);
+}
+.flip-card .reveal-back {
+  border-top: 0;
+  padding-top: 0;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-flip,
+  .flip-card.revealed .reveal-question {
+    transition: none;
+  }
+}
 .flash-front {
   font-size: 1.3rem;
   font-weight: 600;
@@ -6337,6 +6378,38 @@ input.ladder-sparks {
 .game-status {
   justify-content: center;
   font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+.lights-guide-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.lights-guide-table th,
+.lights-guide-table td {
+  padding: 0.45rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+.lights-guide-pattern {
+  display: block;
+  width: min(100%, 8.5rem);
+  height: auto;
+  margin-inline: auto;
+}
+.lights-guide-pattern rect {
+  fill: var(--surface);
+  stroke: var(--border);
+}
+.lights-guide-pattern rect.on {
+  fill: #f3c969;
+  stroke: #d7a833;
+}
+.lights-guide-pattern path {
+  stroke: #352a0b;
+  stroke-width: 2;
+}
+.lights-guide-pattern circle {
+  fill: #352a0b;
 }
 .lights-board {
   width: min(100%, 22rem);

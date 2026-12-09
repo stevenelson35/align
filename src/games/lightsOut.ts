@@ -1,5 +1,16 @@
 export const LIGHTS_OUT_SIZE = 5
 
+/** Bottom-row-only patterns: press these top-row squares, then chase the lights downward again. */
+export const LIGHTS_OUT_BOTTOM_GUIDE = [
+  { bottom: '00111', top: '00010' },
+  { bottom: '01010', top: '10010' },
+  { bottom: '01101', top: '10000' },
+  { bottom: '10001', top: '11000' },
+  { bottom: '10110', top: '00001' },
+  { bottom: '11011', top: '00100' },
+  { bottom: '11100', top: '01000' },
+] as const
+
 export function toggleLights(board: boolean[], index: number, size = LIGHTS_OUT_SIZE): boolean[] {
   const next = board.slice()
   const row = Math.floor(index / size)

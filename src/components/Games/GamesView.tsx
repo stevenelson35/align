@@ -26,6 +26,7 @@ import { useDailyDone } from '../../hooks/useDailyDone'
 import { isLogicGame } from '../../games/logic'
 import { dailyFinishedHere, markDailyFinished, readDailyStart, saveDailyStart } from '../../games/dailyStorage'
 import { TetrisGame } from './TetrisGame'
+import { LightsOutGuide } from './LightsOutGuide'
 
 const seconds = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`
 export function GamesView({ challengeId, gameId, day, daily = false }: { challengeId?: string; gameId?: string; day?: string; /** Playing through today's daily games: the bar, and no challenges. */ daily?: boolean }) {
@@ -207,12 +208,16 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
     setLightsStarted(true)
   }
 
-  function lightsHint() {
-    const h = lightsOutHint(seed, pressed)
-    if (h === null || solved) return
+  function countLightsHint() {
     const next = lightsHints + 1
     setLightsHints(next)
     if (lightsToday) saveDailyStart(app.uid, 'lights-out', seed, { at: startedAt.current, hints: next })
+  }
+
+  function lightsHint() {
+    const h = lightsOutHint(seed, pressed)
+    if (h === null || solved) return
+    countLightsHint()
     press(h)
   }
 
@@ -342,7 +347,7 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
         {!challengeId && <button type="button" className="secondary small" onClick={() => app.navigate({ view: 'games' })}>Show All Games</button>}
       </header>
       <article className="game-card card">
-        <p className="small muted logic-rules">Switch off every light. Each tap flips that square and the ones above, below and beside it. Fewest moves wins, then fastest.</p>
+        <p className="small muted logic-rules">Switch off every light. Each tap flips that square and the ones above, below and beside it. Fewest hints wins, then fewest moves, then fastest.</p>
         {!lightsStarted && lightsToday && (myLights || dailyDone.has('lights-out') || dailyFinishedHere(app.uid, 'lights-out', seed)) ? (
           <div className="logic-start">
             <GameExample id="lights-out" className="game-example-icon" />
@@ -367,9 +372,12 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
           {solved && <span className="badge">Solved!</span>}
           <span className="grow" />
           {!solved && (
+            <>
             <button type="button" className="secondary small" onClick={lightsHint} title="Press one light that’s on the way to solving it (fewest hints ranks first)">
               Hint
             </button>
+            <LightsOutGuide onOpen={countLightsHint} />
+            </>
           )}
         </div>
         <div className="lights-board" role="group" aria-label="Lights Out puzzle">

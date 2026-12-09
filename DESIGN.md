@@ -688,6 +688,49 @@ firestore.rules, firestore.indexes.json
 
 ## 13. Status & Handoff
 
+### Flashcard answer faces (2026-12-09)
+- Flashcards flip from question/choices to question/answer and map (or other answer details) in the same card
+  space. The old choices are hidden and inert on the back, rather than left above the answer. Keyboard focus moves
+  to the answer, then Next/Got it remains available; reduced-motion users get an immediate replacement.
+- `RevealCard` opts into this with `flip`; The Daily keeps its existing question-plus-expanded-answer layout.
+- Verified at 390x800 against the emulators: correct/wrong choices, manual reveal, Map first, plain text cards,
+  Challenge/Next, answer focus and keyboard navigation. The faces share one grid area; hidden choices are
+  inaccessible, reduced motion removes the transition, and The Daily still expands below its question.
+  All 447 unit tests outside the existing hanging Flowerz test pass, as do typecheck, lint (existing warnings)
+  and production build.
+- Web deployment only for this change; no data or rules changes.
+
+### Gift claim indicators, Wordle recovery and Lights Out guide (2026-12-09)
+- Recipients have a default-off Show claims button on gift lists, including shared wishes. It shows an anonymous
+  check for any claim or chip-in, not who claimed it, amounts, bought status or notes. The original claim records
+  stay unreadable by recipients. Separate `giftClaimStatus/{itemId}` docs contain only `listId` and a claim count;
+  claim creation/removal and counts must change atomically. Updating a claim does not change the count.
+- **Deployment order matters:** deploy rules, backfill anonymous counts with
+  `node scripts/migrate-gift-status.mjs` (dry run) then `--write`, then deploy the web app. By default the script uses
+  the emulators; live runs require `FIRESTORE_PROJECT=align-a32c1` and an owner OAuth token in `FIRESTORE_TOKEN`
+  (same mechanism as `migrate-phase1.mjs`; never print or commit it). It locks claim creation/removal while counting all regular
+  and shared claims, leaves claims/plans unchanged, and is repeatable. A failed write intentionally leaves locks:
+  investigate, use `--write --unlock`, then rerun. Reload older clients after deployment: claim creates/removals now
+  require the paired anonymous counter write.
+- Wordle requests have a 30-second deadline covering sign-in token refresh, fetch and JSON download. An error
+  preserves the unsent guess and offers Try again; retries reload the saved board first. The PHP endpoint accepts
+  `expectedGuessCount` so a late original request/retry cannot spend the same row twice. Drafts are scoped by
+  account, game and row in session storage. Deploy the changed PHP endpoint with the web build.
+- The Android Wordle hang was reproducible with a stalled request and lost response. No client timeout existed.
+  The specific iPhone black-screen cause remains unconfirmed without device evidence. A root rendering-error
+  screen now offers Reload/Open Home, and early module failures show a retry message. Deployment retains old
+  hashed assets so cached/open pages do not lose their scripts during an upload.
+- Lights Out has a visual Bottom-row guide beside Hint: seven bottom-row patterns and the top-row taps, followed
+  by chasing downward again. Each opening counts as one hint; no moves are applied and the clock keeps running.
+  Tests verify every correction solves its pattern and that every solvable nonempty bottom-row-only pattern is
+  covered.
+- Validation: 124 rules tests and 447 unit tests pass (the unchanged `flowerz.test.ts` is excluded because its
+  existing first test loops at line 19; CPU sampling confirmed the stall). Typecheck, lint (pre-existing warnings)
+  and production build pass. Phone-sized emulator checks cover default-off anonymous markers on regular/shared
+  gifts, real claim/unclaim transactions, Wordle lost-response retry without a duplicate guess, the 30-second
+  timeout, draft restoration and the guide's one-hint-per-opening behavior.
+- Web deployment and the live gift-indicator backfill remain pending.
+
 ### Found item stickers
 - Members can create private items and printable, customizable QR stickers in Found item stickers. A scan opens a
   public no-login form; notes/contact details are private reports for the owner. Email alerts are sent separately,

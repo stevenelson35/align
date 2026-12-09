@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useStoredChoice } from '../../hooks/useStoredChoice'
 import { addTaskNow } from '../../firebase/db'
-import { ADD_IDEA_KEY, ensureSecretList, removeClaim, saveClaim, setGiftRanks, useGiftClaims } from '../../firebase/gifts'
+import { ADD_IDEA_KEY, ensureSecretList, removeClaim, saveClaim, setGiftRanks, useGiftClaims, useGiftClaimStatus } from '../../firebase/gifts'
 import { useApp, useData } from '../../hooks/useApp'
 import type { GiftClaim, List, Task } from '../../types'
 import { canAddIdeas, canClaim, claimState, payLinks, qtyLine, cleanGift, giftStatus, giftSummary, GIFT_SHOWS, GIFT_SORTS, isRecipient, priceText, recipientKey, recipientLabel, reRank, secretListFor, sharedWishLists, showGifts, sortGifts, type GiftShow, type GiftSort } from '../../utils/gifts'
@@ -35,6 +35,9 @@ export function GiftsView({ list }: { list: List }) {
   const ideas = listItems.filter((t) => t.listId === list.id)
   const secretIdeas = secret ? listItems.filter((t) => t.listId === secret.id) : []
   const items = [...ideas, ...secretIdeas]
+  const [showClaims, setShowClaims] = useState(false)
+  const recipientItems = [...ideas, ...listItems.filter((item) => sharedLists.some((shared) => shared.id === item.listId && isRecipient(shared, app.uid)))]
+  const { status: anonymousClaims, error: statusError } = useGiftClaimStatus(recipientItems.map((item) => item.id), mine && showClaims)
   const outside = !list.recipientId && !list.recipientIds
   // Sort and show (this device): priority / price either way / newest; everything, what's still to get, what's taken.
   const [sort, setSort] = useStoredChoice<GiftSort>('align-gift-sort', GIFT_SORTS, 'priority')
@@ -64,6 +67,13 @@ export function GiftsView({ list }: { list: List }) {
               ? `For ${name}, and hidden from ${name}: the whole list is a surprise.`
             : `For ${name}. ${name} sees the ideas on this list, but not who’s getting what, or the secret ideas.`}
       </p>
+      {mine && (
+        <button type="button" className="secondary small" aria-pressed={showClaims} onClick={() => setShowClaims(!showClaims)}>
+          <Icon name="check" /> {showClaims ? 'Hide claims' : 'Show claims'}
+        </button>
+      )}
+      {mine && showClaims && <p className="muted small">A check marks an idea someone has claimed, including part of a quantity or a chip-in. Who claimed it stays hidden.</p>}
+      {statusError && <p className="error small">{statusError}</p>}
       {canClaim(app.member.role) && !arranging && <AddGift list={list} secretAllowed={!list.recipientIds && !mine && !outside && !hidden} name={name} />}
       {claimError && <p className="error small">{claimError}</p>}
       {items.length > 1 && !arranging && (
@@ -99,7 +109,7 @@ export function GiftsView({ list }: { list: List }) {
         <>
           <ul className="entry-list gift-list">
             {view(ideas).map((t) => (
-              <GiftRow key={t.id} item={t} list={list} secret={false} claims={mine ? null : claims} size={size} mark={seesClaims && show === 'all'} />
+              <GiftRow key={t.id} item={t} list={list} secret={false} claims={mine ? null : claims} size={size} mark={seesClaims && show === 'all'} anonymouslyClaimed={mine && showClaims && anonymousClaims[t.id]?.count > 0} />
             ))}
           </ul>
           {secretIdeas.length > 0 && (
@@ -125,7 +135,7 @@ export function GiftsView({ list }: { list: List }) {
                   Open {shared.name}
                 </button>
                 <ul className="entry-list gift-list">
-                  {shown.map((item) => <GiftRow key={item.id} item={item} list={shared} secret={false} claims={hiddenClaims ? null : claims} size={size} mark={!hiddenClaims && show === 'all'} />)}
+                  {shown.map((item) => <GiftRow key={item.id} item={item} list={shared} secret={false} claims={hiddenClaims ? null : claims} size={size} mark={!hiddenClaims && show === 'all'} anonymouslyClaimed={mine && showClaims && isRecipient(shared, app.uid) && anonymousClaims[item.id]?.count > 0} />)}
                 </ul>
               </section>
             )
@@ -144,7 +154,7 @@ export function GiftsView({ list }: { list: List }) {
  * One idea as an entry row: title; medium adds ×qty · color · size, the secret badge and (for everyone but the
  * recipient) who's getting it, with I'll get it / Bought.
  */
-function GiftRow({ item, list, secret, claims, size, mark = false }: { item: Task; list: List; secret: boolean; claims: GiftClaim[] | null; size: EntrySize; /** Show ✓ / ◐ (when all ideas are shown). */ mark?: boolean }) {
+function GiftRow({ item, list, secret, claims, size, mark = false, anonymouslyClaimed = false }: { item: Task; list: List; secret: boolean; claims: GiftClaim[] | null; size: EntrySize; /** Show ✓ / ◐ (when all ideas are shown). */ mark?: boolean; anonymouslyClaimed?: boolean }) {
   const summary = giftSummary(item)
   const status = claims ? giftStatus(item, claims) : 'open'
   const rank = !secret ? item.gift?.rank : undefined
@@ -152,11 +162,12 @@ function GiftRow({ item, list, secret, claims, size, mark = false }: { item: Tas
     <EntryRow
       entry={item}
       size={size}
-      className={status !== 'open' && mark ? `gift-${status}` : ''}
+      className={anonymouslyClaimed ? 'gift-claimed' : status !== 'open' && mark ? `gift-${status}` : ''}
       lead={
-        rank || (mark && status !== 'open') ? (
+        rank || anonymouslyClaimed || (mark && status !== 'open') ? (
           <span className="gift-lead">
             {rank ? <span className="gift-rank" title={`Priority ${rank}`}>#{rank}</span> : null}
+            {anonymouslyClaimed && <span className="gift-state claimed" title="Someone has claimed this gift" aria-label="Someone has claimed this gift"><Icon name="check" /></span>}
             {mark && status !== 'open' && (
               <span className={`gift-state ${status}`} title={status === 'claimed' ? 'Claimed' : 'Partly claimed: some still to get'} aria-label={status === 'claimed' ? 'Claimed' : 'Partly claimed'}>
                 {status === 'claimed' ? '✓' : '◐'}

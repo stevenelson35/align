@@ -27,9 +27,11 @@ const REQUIRED = [
   '.glider-canvas', '.glider-overlay', '.earn-more', '.flash-earned',
   // Languages
   '.language-card', '.phrase-answer', '.hear',
+  // Flashcards: the question and answer share a flipping card face.
+  '.reveal-flip', '.reveal-face', '.reveal-question', '.reveal-solution',
   // Games
   '.game-invitations-list', '.game-invitation-row', '.balance-colors', '.balance-fixed', '.daily-chip.done', '.game-scoring-guide', '.logic-game-example', '.wordle-word-help',
-  '.game-mini-example', '.game-mini-flowers', '.game-mini-flowerz', '.game-mini-glider', '.game-mini-hanoi', '.game-mini-list', '.game-mini-picture', '.game-mini-slider', '.game-mini-tetris', '.game-mini-wordle',
+  '.game-mini-example', '.game-mini-flowers', '.game-mini-flowerz', '.game-mini-glider', '.game-mini-hanoi', '.game-mini-list', '.game-mini-picture', '.game-mini-slider', '.game-mini-tetris', '.game-mini-wordle', '.lights-guide-table', '.lights-guide-pattern',
   '.photo-browser-image', '.photo-browser-timeline', '.photo-browser-filters',
   '.card-race-map', '.card-race-node', '.card-race-line.complete',
   '.found-public', '.found-sticker', '.found-print-sheet',

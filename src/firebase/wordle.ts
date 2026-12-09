@@ -32,19 +32,41 @@ export type WordleChallengeType = 'invite' | 'live-chosen' | 'random-live' | 're
 async function wordleRequest<T>(action: string, values: Record<string, unknown> = {}): Promise<T> {
   const user = auth.currentUser
   if (!user) throw new Error('Sign in to play Wordle.')
-  const token = await user.getIdToken()
-  const response = await fetch(new URL('/wordle.php', window.location.origin), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ action, ...values }),
+  const controller = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('Wordle took too long to respond. Your guess is still here. Check your connection and try again.'))
+      controller.abort()
+    }, 30000)
   })
-  const result = await response.json() as { error?: string } & T
-  if (typeof result.error === 'string') throw new Error(result.error)
-  if (!response.ok) throw new Error(`Wordle service returned ${response.status}.`)
-  return result
+  try {
+    return await Promise.race([deadline, (async () => {
+      const token = await user.getIdToken()
+      if (controller.signal.aborted) throw new Error('Wordle request expired.')
+      const response = await fetch(new URL('/wordle.php', window.location.origin), {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ action, ...values }),
+      })
+      if (!response.ok) {
+        const result = await response.json().catch(() => null) as { error?: string } | null
+        throw new Error(result?.error || `Wordle service returned ${response.status}. Please try again.`)
+      }
+      const result = await response.json() as { error?: string } & T
+      if (typeof result.error === 'string') throw new Error(result.error)
+      return result
+    })()])
+  } catch (error) {
+    if (error instanceof TypeError) throw new Error('Could not reach Wordle. Your guess is still here. Check your connection and try again.')
+    throw error
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 // The daily Wordle: today's, or (day: "2026-11-19") one from the last week, so a result someone shared yesterday
@@ -55,16 +77,16 @@ export const getDailyWordlePreview = (day?: string) => wordleRequest<DailyWordle
 
 export const getDailyWordle = (day?: string) => wordleRequest<WordleGameState>('daily_status', onDay(day))
 
-export const guessDailyWordle = (guess: string, day?: string) =>
-  wordleRequest<WordleGameState>('daily_guess', { guess, ...onDay(day) })
+export const guessDailyWordle = (guess: string, day?: string, expectedGuessCount?: number) =>
+  wordleRequest<WordleGameState>('daily_guess', { guess, expectedGuessCount, ...onDay(day) })
 
 export const abandonDailyWordle = (day?: string) => wordleRequest<WordleGameState>('daily_abandon', onDay(day))
 
 export const getWordleChallenge = (challengeId: string) =>
   wordleRequest<WordleGameState>('challenge_status', { challengeId })
 
-export const guessWordleChallenge = (challengeId: string, guess: string) =>
-  wordleRequest<WordleGameState>('challenge_guess', { challengeId, guess })
+export const guessWordleChallenge = (challengeId: string, guess: string, expectedGuessCount?: number) =>
+  wordleRequest<WordleGameState>('challenge_guess', { challengeId, guess, expectedGuessCount })
 
 export const declineWordleChallenge = (challengeId: string) =>
   wordleRequest<{ challengeStatus: 'declined' | 'cancelled' }>('challenge_decline', { challengeId })

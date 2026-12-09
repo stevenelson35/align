@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
 
 /**
@@ -18,6 +18,7 @@ export function RevealCard({
   footer,
   tapAnywhere = false,
   canReveal = true,
+  flip = false,
 }: {
   label?: ReactNode
   icon?: IconName
@@ -32,33 +33,51 @@ export function RevealCard({
   tapAnywhere?: boolean
   /** False hides the reveal (a flashcard Challenge: pick an answer instead). */
   canReveal?: boolean
+  /** Replace the question with an answer face instead of appending the answer underneath it. */
+  flip?: boolean
 }) {
   const [shown, setShown] = useState(false)
   const isOpen = open ?? shown
+  const answerRef = useRef<HTMLDivElement>(null)
+  const hasBack = back !== undefined && back !== null && back !== ''
+  useEffect(() => {
+    if (flip && isOpen) answerRef.current?.focus({ preventScroll: true })
+  }, [flip, isOpen])
+  const revealButton = hasBack && !isOpen && canReveal ? (
+    <button
+      type="button"
+      className="link small reveal-button"
+      onClick={() => {
+        setShown(true)
+        onOpen?.()
+      }}
+    >
+      {revealLabel}
+    </button>
+  ) : null
   return (
-    <div className={`reveal-card ${isOpen ? 'revealed' : ''}${tapAnywhere && canReveal && !isOpen ? ' tap-anywhere' : ''} ${className}`}>
+    <div className={`reveal-card ${isOpen ? 'revealed' : ''}${flip ? ' flip-card' : ''}${tapAnywhere && canReveal && !isOpen ? ' tap-anywhere' : ''} ${className}`}>
       {label && (
         <div className="reveal-label">
           {icon && <Icon name={icon} />} {label}
         </div>
       )}
-      <div className="reveal-front">{front}</div>
-      {back !== undefined && back !== null && back !== '' && (
-        <>
-          {isOpen ? (
-            <div className="reveal-back">{back}</div>
-          ) : !canReveal ? null : (
-            <button
-              type="button"
-              className="link small reveal-button"
-              onClick={() => {
-                setShown(true)
-                onOpen?.()
-              }}
-            >
-              {revealLabel}
-            </button>
+      {flip ? (
+        <div className="reveal-flip">
+          <div className="reveal-face reveal-question" aria-hidden={isOpen} inert={isOpen}>
+            <div className="reveal-front">{front}</div>
+            {revealButton}
+          </div>
+          {hasBack && isOpen && (
+            <div className="reveal-face reveal-solution" ref={answerRef} tabIndex={-1} role="group" aria-label="Answer">
+              <div className="reveal-back">{back}</div>
+            </div>
           )}
+        </div>
+      ) : (
+        <>
+          <div className="reveal-front">{front}</div>
+          {hasBack && isOpen ? <div className="reveal-back">{back}</div> : revealButton}
         </>
       )}
       {footer}

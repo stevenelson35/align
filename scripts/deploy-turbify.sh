@@ -7,8 +7,8 @@
 #   scripts/deploy-turbify.sh --ls [dir]                                 # list folders, to find the docroot
 #   ALIGN_FTP_DEBUG=1 ALIGN_FTP_DIR=… npm run deploy:web                 # show the FTP conversation (password masked)
 #
-# The password is never stored: lftp prompts for it. Only the assets/ folder is mirrored with --delete,
-# so a wrong ALIGN_FTP_DIR can't wipe anything outside the app.
+# The password is never stored: lftp prompts for it. Old hashed assets are retained so open or cached pages
+# still load during and after a deployment.
 set -euo pipefail
 
 HOST="${ALIGN_FTP_HOST:-cpanel292.turbify.biz}"
@@ -57,7 +57,7 @@ else
   PUT_INDEX="put -O \"$DIR\" dist/index.html"
 fi
 
-# Assets are content-hashed: upload new ones first, then index.html, then prune old assets.
+# Assets are content-hashed: upload new ones first, then index.html. Do not remove assets an older page still needs.
 # A stalled connection gives up after 20 s (lftp's default waits minutes and looks frozen); it retries twice, 5 s apart.
 # ALIGN_FTP_DEBUG=1 shows lftp's conversation; lftp prints the password on its PASS line, so that line is masked.
 run_lftp() {
@@ -78,7 +78,6 @@ set net:reconnect-interval-max 15
 $WRITE_CMDS
 mirror -R $DRY --verbose --no-perms --exclude-glob index.html dist/ "$DIR"
 ${PUT_INDEX:-}
-mirror -R $DRY --verbose --no-perms --delete dist/assets "$DIR/assets"
 bye
 EOF
 echo "Done: https://align.itsallonesong.com"

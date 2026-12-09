@@ -409,13 +409,13 @@ function stateResponse($mode, $seed, $length, $progress, $date = null, $challeng
     return $state;
 }
 
-function dailyState($config, $token, $uid, $date, $guess = null) {
+function dailyState($config, $token, $uid, $date, $guess = null, $expectedGuessCount = null) {
     $secret = dailySecret($config, $token, $date);
     $seed = 'daily-' . $date;
     $progressId = 'daily_' . str_replace('-', '', $date) . '_' . $uid;
     $progress = firestoreGet($config, $token, 'wordleProgress', $progressId);
     if (!$progress) $progress = newProgress($config, $token, $progressId, $uid, $seed, 5, $secret['answer']);
-    if ($guess !== null) {
+    if ($guess !== null && shouldSubmitGuess($progress, $expectedGuessCount)) {
         $progress = submitGuess($config, $token, $progressId, $progress, $guess, $uid, $seed);
         publishDailyBoard($config, $token, $uid, $date, $progress);
     }
@@ -666,7 +666,7 @@ function ensureRealtimeGameProgress($config, $token, $uid, $challenge, $secret) 
     return $progress;
 }
 
-function challengeState($config, $token, $uid, $challengeId, $guess = null) {
+function challengeState($config, $token, $uid, $challengeId, $guess = null, $expectedGuessCount = null) {
     if (!is_string($challengeId) || !preg_match('/^[a-f0-9]{32}$/', $challengeId)) fail(400, 'That Wordle challenge link is invalid.');
     $challenge = firestoreGet($config, $token, 'gameChallenges', $challengeId);
     if (!$challenge || ($challenge['fields']['gameId'] ?? '') !== 'wordle' || ($challenge['fields']['to'] ?? '') !== $uid) {
@@ -722,7 +722,7 @@ function challengeState($config, $token, $uid, $challengeId, $guess = null) {
         firestorePatch($config, $token, 'gameChallenges', $challengeId, ['status' => 'playing'], $challenge['updateTime']);
         $status = 'playing';
     }
-    if ($guess !== null) {
+    if ($guess !== null && shouldSubmitGuess($progress, $expectedGuessCount)) {
         $progress = submitGuess(
             $config,
             $token,
@@ -865,6 +865,18 @@ function abandonWordleChallenge($config, $token, $uid, $challengeId) {
     ], $challenge['updateTime']);
     $finished = firestoreGet($config, $token, 'wordleProgress', $progressId);
     return stateResponse('custom', $seed, (int) $secret['fields']['length'], $finished, null, 'abandoned');
+}
+
+// A retry after a lost response returns the existing board instead of spending another guess.
+function shouldSubmitGuess($progress, $expectedGuessCount) {
+    if ($expectedGuessCount === null) return true;
+    if (!is_int($expectedGuessCount) || $expectedGuessCount < 0 || $expectedGuessCount >= 6) {
+        fail(400, 'The Wordle guess number is invalid.');
+    }
+    $guesses = json_decode($progress['fields']['guessesJson'] ?? '[]', true);
+    $count = is_array($guesses) ? count($guesses) : 0;
+    if ($expectedGuessCount > $count) fail(409, 'Your Wordle board changed. Reopen it before guessing.');
+    return $expectedGuessCount === $count;
 }
 
 function submitGuess($config, $token, $progressId, $progress, $guess, $uid, $seed, $challengeId = null, $groupId = null, $participants = []) {
@@ -1054,13 +1066,13 @@ try {
         case 'daily_status':
             reply(200, dailyState($config, $token, $uid, dailyDate($body)));
         case 'daily_guess':
-            reply(200, dailyState($config, $token, $uid, dailyDate($body), $body['guess'] ?? null));
+            reply(200, dailyState($config, $token, $uid, dailyDate($body), $body['guess'] ?? null, $body['expectedGuessCount'] ?? null));
         case 'daily_abandon':
             reply(200, abandonDailyWordle($config, $token, $uid, dailyDate($body)));
         case 'challenge_status':
             reply(200, challengeState($config, $token, $uid, $body['challengeId'] ?? null));
         case 'challenge_guess':
-            reply(200, challengeState($config, $token, $uid, $body['challengeId'] ?? null, $body['guess'] ?? null));
+            reply(200, challengeState($config, $token, $uid, $body['challengeId'] ?? null, $body['guess'] ?? null, $body['expectedGuessCount'] ?? null));
         case 'challenge_ready':
             reply(200, markRealtimeWordleReady($config, $token, $uid, $body['challengeId'] ?? null));
         case 'challenge_cancel':

@@ -67,6 +67,11 @@
       </div>
     </div>
     <script>
+      // Module downloads and startup errors happen before React's recovery screen can help.
+      window.addEventListener('error', function () {
+        var note = document.querySelector('#root .boot .boot-note')
+        if (note) note.innerHTML = 'Align could not start. Check your connection, then try again. <button type="button" onclick="location.reload()">Reload Align</button>'
+      }, true)
       // Still on step 1 after a while (a slow connection): say so, with a way to try again.
       setTimeout(function () {
         var note = document.querySelector('#root .boot .boot-note')

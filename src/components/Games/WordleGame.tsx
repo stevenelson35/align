@@ -31,6 +31,11 @@ import { WordleWordHelp } from './WordleWordHelp'
 
 const seconds = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`
 
+function restoredGuess(key: string, state: WordleGameState) {
+  const [row, word = ''] = (sessionStorage.getItem(key) ?? '').split(':')
+  return !state.complete && row === String(state.guesses.length) && /^[a-z]+$/i.test(word) && word.length <= state.length ? word : ''
+}
+
 /** day: play the daily Wordle of that date (one from the last week, opened from someone's result) instead of today's. */
 export function WordleGame({ challenge, day, daily = false }: { challenge?: GameChallenge; day?: string; /** Playing through the daily games: no Challenge someone. */ daily?: boolean }) {
   const app = useApp()
@@ -41,12 +46,14 @@ export function WordleGame({ challenge, day, daily = false }: { challenge?: Game
   const [receivedAt, setReceivedAt] = useState(0)
   const [elapsed, setElapsed] = useState(0)
   const [lobbyNow, setLobbyNow] = useState(0)
+  const draftKey = `align-wordle-draft:${app.uid}:${challenge?.id ?? day ?? today()}`
   const [guess, setGuess] = useState('')
   const [loading, setLoading] = useState(!!challenge)
   const [submitting, setSubmitting] = useState(false)
   const [ending, setEnding] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [guessError, setGuessError] = useState<string | null>(null)
+  const [needsRefresh, setNeedsRefresh] = useState(false)
   const [showCreate, setShowCreate] = useState(false)
   const [word, setWord] = useState('')
   const [challengeType, setChallengeType] = useState<WordleChallengeType>('invite')
@@ -74,6 +81,11 @@ export function WordleGame({ challenge, day, daily = false }: { challenge?: Game
     && (isRandomChallenge || validWord(word))
     && !inviting
   const keyboardMarks = useMemo(() => wordleKeyboardMarks(game?.guesses ?? []), [game])
+  useEffect(() => {
+    if (!game) return
+    if (guess) sessionStorage.setItem(draftKey, `${game.guesses.length}:${guess}`)
+    else sessionStorage.removeItem(draftKey)
+  }, [draftKey, guess, game])
 
   const challengeId = challenge?.id
   // Playing an earlier day's puzzle (from someone's result).
@@ -139,6 +151,7 @@ export function WordleGame({ challenge, day, daily = false }: { challenge?: Game
         if (!challengeId) return
         const state = await getWordleChallenge(challengeId)
         if (cancelled) return
+        setGuess(restoredGuess(draftKey, state))
         setGame(state)
         setElapsed(state.elapsedMs)
         setReceivedAt(Date.now())
@@ -153,7 +166,7 @@ export function WordleGame({ challenge, day, daily = false }: { challenge?: Game
     if (challengeId) void loadChallenge()
     else void loadDailyPreview()
     return () => { cancelled = true }
-  }, [challengeId, day])
+  }, [challengeId, day, draftKey])
 
   useEffect(() => {
     if (!game || game.complete || game.challengeStatus === 'waiting') return
@@ -199,11 +212,21 @@ export function WordleGame({ challenge, day, daily = false }: { challenge?: Game
     setGuessError(null)
     try {
       let next: WordleGameState
-      if (game.mode === 'daily') next = await guessDailyWordle(normalized, day)
-      else {
-        if (!challengeId) throw new Error('This Wordle challenge is unavailable.')
-        next = await guessWordleChallenge(challengeId, normalized)
+      if (needsRefresh) {
+        if (game.mode !== 'daily' && !challengeId) throw new Error('This Wordle challenge is unavailable.')
+        next = game.mode === 'daily' ? await getDailyWordle(day) : await getWordleChallenge(challengeId ?? '')
+      } else {
+        next = game
       }
+      // A lost response does not mean the server lost the guess. Never charge the same row twice on retry.
+      if (!next.complete && next.guesses.length === game.guesses.length) {
+        if (game.mode === 'daily') next = await guessDailyWordle(normalized, day, game.guesses.length)
+        else {
+          if (!challengeId) throw new Error('This Wordle challenge is unavailable.')
+          next = await guessWordleChallenge(challengeId, normalized, game.guesses.length)
+        }
+      }
+      setNeedsRefresh(false)
       setGame(next)
       setElapsed(next.elapsedMs)
       setReceivedAt(Date.now())
@@ -219,6 +242,7 @@ export function WordleGame({ challenge, day, daily = false }: { challenge?: Game
         celebrate({ done: 1, total: 1, message: 'You solved the Wordle!' })
       }
     } catch (err) {
+      setNeedsRefresh(true)
       setGuessError(err instanceof Error ? err.message : String(err))
     } finally {
       setSubmitting(false)
@@ -231,11 +255,12 @@ export function WordleGame({ challenge, day, daily = false }: { challenge?: Game
     setError(null)
     try {
       const state = await getDailyWordle(day)
+      setGuess(restoredGuess(draftKey, state))
       setGame(state)
       setElapsed(state.elapsedMs)
       setReceivedAt(Date.now())
-      setGuess('')
       setGuessError(null)
+      setNeedsRefresh(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -524,10 +549,11 @@ export function WordleGame({ challenge, day, daily = false }: { challenge?: Game
             ) : guessError ? (
               <p className="wordle-guess-error" role="alert">
                 {guessError}
+                {' '}<button type="button" className="secondary small" onClick={() => void submitGuess()} disabled={submitting || ending || !validWord(guess, game.length)}>Try again</button>
               </p>
             ) : (
               <p className="muted small wordle-guess-count" role="status" aria-live="polite" aria-atomic="true">
-                Guess {game.guesses.length + 1} of {WORDLE_MAX_GUESSES}
+                {submitting ? 'Checking your guess…' : `Guess ${game.guesses.length + 1} of ${WORDLE_MAX_GUESSES}`}
                 {notice ? ` · ${notice}` : ''}
               </p>
             )}

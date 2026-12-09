@@ -62,6 +62,12 @@ quotas (Spark projects stop accepting requests at quota limits rather than silen
 
 ## Troubleshooting
 
+- Requests time out after 30 seconds, including token refresh and response-body download. The browser keeps an
+  unsent guess in session storage per account and game/row, and offers Try again without leaving the board.
+  Retry reads the saved board first. Guess requests include `expectedGuessCount`; the endpoint returns the current
+  board if that row was already accepted, including when the original request completes after a retry begins.
+  Firestore update-time preconditions still reject simultaneous writes to the same progress document.
+  Run `php tests/wordle/retry.php` to check row-based retry handling. The endpoint and web changes deploy together.
 - **“Your sign-in expired”**: verify `.align-wordle-config.php` uses the production web app `apiKey` from
   `.env.production.local`, and that the key belongs to the configured Firebase `projectId`.
 - **“The private Wordle service-account file is missing or is inside the public web root”**: verify the

@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('./config', () => ({ auth: mocks.auth }))
 
-import { abandonDailyWordle, abandonWordleChallenge, cancelWordleChallenge, createWordleChallenge, declineWordleChallenge, getDailyWordle, getDailyWordlePreview, readyWordleChallenge } from './wordle'
+import { abandonDailyWordle, abandonWordleChallenge, cancelWordleChallenge, createWordleChallenge, declineWordleChallenge, getDailyWordle, getDailyWordlePreview, guessDailyWordle, guessWordleChallenge, readyWordleChallenge } from './wordle'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -14,9 +14,67 @@ beforeEach(() => {
   vi.stubGlobal('window', { location: { origin: 'https://align.example' } })
 })
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 describe('Wordle API responses', () => {
+  it('unlocks a stalled request after 30 seconds and aborts its fetch', async () => {
+    vi.useFakeTimers()
+    let signal: AbortSignal | undefined
+    vi.stubGlobal('fetch', vi.fn((_url, options) => {
+      signal = options.signal
+      return new Promise(() => {})
+    }))
+    const request = getDailyWordle()
+    const failure = expect(request).rejects.toThrow('Wordle took too long to respond')
+    await vi.advanceTimersByTimeAsync(29999)
+    expect(signal?.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    await failure
+    expect(signal?.aborted).toBe(true)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('also bounds a stalled token refresh without sending a late request', async () => {
+    vi.useFakeTimers()
+    let resolveToken!: (token: string) => void
+    mocks.auth.currentUser = { getIdToken: () => new Promise((resolve) => { resolveToken = resolve }) }
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const failure = expect(getDailyWordle()).rejects.toThrow('Wordle took too long to respond')
+    await vi.advanceTimersByTimeAsync(30000)
+    await failure
+    resolveToken('late-token')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('bounds reading a stalled response body', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(new ReadableStream())))
+    const failure = expect(getDailyWordle()).rejects.toThrow('Wordle took too long to respond')
+    await vi.advanceTimersByTimeAsync(30000)
+    await failure
+  })
+
+  it('explains a connection failure and surfaces non-JSON hosting errors', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    await expect(getDailyWordle()).rejects.toThrow('Could not reach Wordle')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>Unavailable</html>', { status: 503 })))
+    await expect(getDailyWordle()).rejects.toThrow('Wordle service returned 503')
+  })
+
+  it('sends the expected row so retrying cannot spend another guess', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => new Response('{}'))
+    vi.stubGlobal('fetch', fetchMock)
+    await guessDailyWordle('CRANE', '2026-12-09', 0)
+    await guessWordleChallenge('challenge-id', 'PLANT', 2)
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ action: 'daily_guess', guess: 'CRANE', date: '2026-12-09', expectedGuessCount: 0 })
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ action: 'challenge_guess', challengeId: 'challenge-id', guess: 'PLANT', expectedGuessCount: 2 })
+  })
+
   it('fetches the daily puzzle date without starting a game', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({

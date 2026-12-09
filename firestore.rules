@@ -603,14 +603,46 @@ service cloud.firestore {
         && (!('amount' in d) || ((d.amount is int || d.amount is float) && d.amount > 0 && d.amount <= 100000));
     }
 
+    function claimCountChanged(itemId, listId, delta) {
+      let path = /databases/$(database)/documents/giftClaimStatus/$(itemId);
+      return !exists(/databases/$(database)/documents/giftClaimStatusMigration/lock)
+        && getAfter(path).data.listId == listId
+        && getAfter(path).data.count == (exists(path) ? get(path).data.count : 0) + delta;
+    }
+
+    // No names, claim IDs, notes, amounts or shopping details ever enter these recipient-readable documents.
+    match /giftClaimStatus/{itemId} {
+      function validCount() {
+        let d = request.resource.data;
+        let claimPath = exists(/databases/$(database)/documents/giftSharedGroups/$(d.listId))
+          ? /databases/$(database)/documents/giftSharedGroups/$(d.listId)/claims/$(itemId + '_' + request.auth.uid)
+          : /databases/$(database)/documents/giftClaims/$(itemId + '_' + request.auth.uid);
+        let before = exists(claimPath);
+        let after = existsAfter(claimPath);
+        return d.keys().hasOnly(['listId', 'count']) && d.count is int && d.count >= 0
+          && (before != after)
+          && (after ? getAfter(claimPath).data.listId : get(claimPath).data.listId) == d.listId
+          && claimCountChanged(itemId, d.listId, after ? 1 : -1);
+      }
+      allow get: if (isMember() || isViewer())
+        && canRead(get(/databases/$(database)/documents/tasks/$(itemId)).data);
+      allow create, update: if (isMember() || isViewer()) && validCount();
+      allow delete: if false;
+    }
+
     match /giftClaims/{claimId} {
       allow read: if (isMember() || isViewer()) && resource.data.recipientId != request.auth.uid;
+      allow get: if (isMember() || isViewer())
+        && !exists(/databases/$(database)/documents/giftClaims/$(claimId))
+        && claimId.matches('.*_' + request.auth.uid);
       allow create: if (isMember() || isViewer()) && validClaim(claimId, request.resource.data)
         && get(/databases/$(database)/documents/tasks/$(request.resource.data.itemId)).data.listId == request.resource.data.listId
-        && !get(/databases/$(database)/documents/tasks/$(request.resource.data.itemId)).data.get('deleted', false);
+        && !get(/databases/$(database)/documents/tasks/$(request.resource.data.itemId)).data.get('deleted', false)
+        && claimCountChanged(request.resource.data.itemId, request.resource.data.listId, 1);
       allow update: if (isMember() || isViewer()) && resource.data.claimedBy == request.auth.uid && validClaim(claimId, request.resource.data)
         && request.resource.data.itemId == resource.data.itemId && request.resource.data.listId == resource.data.listId;
-      allow delete: if (isMember() || isViewer()) && resource.data.claimedBy == request.auth.uid;
+      allow delete: if (isMember() || isViewer()) && resource.data.claimedBy == request.auth.uid
+        && claimCountChanged(resource.data.itemId, resource.data.listId, -1);
     }
 
     // Personal shopping plans are not readable by other givers or recipients.
@@ -655,11 +687,13 @@ service cloud.firestore {
         }
         allow read: if (isMember() || isViewer()) && !(request.auth.uid in sharedRecipients())
           && canRead(get(/databases/$(database)/documents/lists/$(listId)).data);
-        allow create: if (isMember() || isViewer()) && sharedClaimOk(request.resource.data);
+        allow create: if (isMember() || isViewer()) && sharedClaimOk(request.resource.data)
+          && claimCountChanged(request.resource.data.itemId, listId, 1);
         allow update: if (isMember() || isViewer()) && resource.data.claimedBy == request.auth.uid
           && sharedClaimOk(request.resource.data) && request.resource.data.itemId == resource.data.itemId;
         allow delete: if (isMember() || isViewer()) && resource.data.claimedBy == request.auth.uid
-          && !(request.auth.uid in sharedRecipients());
+          && !(request.auth.uid in sharedRecipients())
+          && claimCountChanged(resource.data.itemId, listId, -1);
       }
     }
 

@@ -20,8 +20,10 @@ import {
   where,
   writeBatch,
   type Firestore,
+  type DocumentReference,
+  type DocumentData,
 } from 'firebase/firestore'
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 let env: RulesTestEnvironment
 
@@ -1095,6 +1097,20 @@ describe('family map locations', () => {
 })
 
 describe('gift lists, secret ideas and claims', () => {
+  async function writeClaim(ref: DocumentReference, data: DocumentData) {
+    const previous = await getDoc(ref)
+    const batch = writeBatch(ref.firestore)
+    batch.set(ref, data)
+    if (!previous.exists()) batch.set(doc(ref.firestore, 'giftClaimStatus', data.itemId), { listId: data.listId, count: increment(1) }, { merge: true })
+    return batch.commit()
+  }
+  async function deleteClaim(ref: DocumentReference) {
+    const previous = await getDoc(ref)
+    const batch = writeBatch(ref.firestore)
+    batch.delete(ref)
+    if (previous.exists()) batch.update(doc(ref.firestore, 'giftClaimStatus', previous.data().itemId), { count: increment(-1) })
+    return batch.commit()
+  }
   const giftList = { name: 'Daughter Christmas', kind: 'gifts', recipientId: 'daughter', visibility: 'family', ownerId: 'daughter', viewerVisible: false, defaultContext: 'family' }
   const secret = {
     name: 'Daughter Christmas (secret ideas)', kind: 'gifts', recipientId: 'daughter', giftSecret: true, secretOf: 'gifts1',
@@ -1129,13 +1145,59 @@ describe('gift lists, secret ideas and claims', () => {
     await assertSucceeds(setDoc(doc(db('steve'), 'lists/ok'), { ...secret, secretOf: 'gifts1' }))
   })
   it('lets others claim a gift and see claims, but never the recipient', async () => {
-    await assertSucceeds(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve')))
+    await assertSucceeds(writeClaim(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve')))
     await assertSucceeds(getDoc(doc(db('wife'), 'giftClaims/g1_steve')))
     await assertSucceeds(getDocs(query(collection(db('wife'), 'giftClaims'), where('recipientId', '==', 'daughter'))))
     await assertFails(getDoc(doc(db('daughter'), 'giftClaims/g1_steve')))
     await assertFails(getDocs(query(collection(db('daughter'), 'giftClaims'), where('recipientId', '==', 'daughter'))))
     await assertFails(getDocs(collection(db('daughter'), 'giftClaims')))
     await assertFails(getDoc(doc(db(), 'giftClaims/g1_steve')))
+  })
+  it('exposes only an anonymous count and keeps it correct across givers and unclaims', async () => {
+    await assertFails(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve')))
+    await Promise.all([
+      assertSucceeds(writeClaim(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve'))),
+      assertSucceeds(writeClaim(doc(db('wife'), 'giftClaims/g1_wife'), claim('wife', { note: 'secret', qty: 2 }))),
+    ])
+    const status = doc(db('daughter'), 'giftClaimStatus/g1')
+    expect((await assertSucceeds(getDoc(status))).data()).toEqual({ listId: 'gifts1', count: 2 })
+    await assertFails(getDoc(doc(db(), 'giftClaimStatus/g1')))
+    await assertFails(getDoc(doc(db('daughter'), 'giftClaimStatus/s1')))
+    await assertFails(getDocs(collection(db('daughter'), 'giftClaimStatus')))
+    await assertFails(updateDoc(doc(db('steve'), 'giftClaimStatus/g1'), { count: 99 }))
+    await assertFails(deleteDoc(doc(db('steve'), 'giftClaims/g1_steve')))
+    await assertSucceeds(writeClaim(doc(db('wife'), 'giftClaims/g1_wife'), claim('wife', { bought: true })))
+    expect((await getDoc(status)).get('count')).toBe(2)
+    await assertSucceeds(deleteClaim(doc(db('steve'), 'giftClaims/g1_steve')))
+    expect((await getDoc(status)).get('count')).toBe(1)
+    await assertSucceeds(deleteClaim(doc(db('wife'), 'giftClaims/g1_wife')))
+    expect((await getDoc(status)).get('count')).toBe(0)
+    await assertFails(deleteDoc(doc(db('steve'), 'giftClaimStatus/g1')))
+  })
+  it('rejects identity fields, wrong counts and recipient-made claim indicators', async () => {
+    for (const extra of [{ claimedBy: 'steve' }, { note: 'surprise' }, { count: 2 }]) {
+      const client = db('steve')
+      const batch = writeBatch(client)
+      batch.set(doc(client, 'giftClaims/g1_steve'), claim('steve'))
+      batch.set(doc(client, 'giftClaimStatus/g1'), { listId: 'gifts1', count: 1, ...extra })
+      await assertFails(batch.commit())
+    }
+    await assertFails(setDoc(doc(db('daughter'), 'giftClaimStatus/g1'), { listId: 'gifts1', count: 1 }))
+  })
+  it('pauses claim creation and removal while anonymous counts are backfilled', async () => {
+    const own = doc(db('steve'), 'giftClaims/g1_steve')
+    await assertSucceeds(writeClaim(own, claim('steve')))
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore() as unknown as Firestore, 'giftClaimStatusMigration/lock'), { startedAt: serverTimestamp() })
+    })
+    await assertFails(writeClaim(doc(db('wife'), 'giftClaims/g1_wife'), claim('wife')))
+    await assertFails(deleteClaim(own))
+    await assertSucceeds(writeClaim(own, claim('steve', { bought: true })))
+    await assertFails(deleteDoc(doc(db('steve'), 'giftClaimStatusMigration/lock')))
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore() as unknown as Firestore, 'giftClaimStatusMigration/lock'))
+    })
+    await assertSucceeds(deleteClaim(own))
   })
   it('keeps shopping plans private to their owner and validates their contents', async () => {
     const plan = doc(db('steve'), 'giftPlans/steve/items/g1')
@@ -1155,14 +1217,14 @@ describe('gift lists, secret ideas and claims', () => {
     await assertSucceeds(setDoc(doc(db('grandma'), 'giftPlans/grandma/items/g1'), { status: 'sent' }))
   })
   it('lets givers pledge an amount toward a group gift, within sense', async () => {
-    await assertSucceeds(setDoc(doc(db('wife'), 'giftClaims/g1_wife'), { ...claim('wife'), amount: 40 }))
-    await assertSucceeds(setDoc(doc(db('wife'), 'giftClaims/g1_wife'), { ...claim('wife'), amount: 12.5 }))
-    await assertFails(setDoc(doc(db('wife'), 'giftClaims/g1_wife'), { ...claim('wife'), amount: 0 }))
-    await assertFails(setDoc(doc(db('wife'), 'giftClaims/g1_wife'), { ...claim('wife'), amount: '40' }))
-    await assertFails(setDoc(doc(db('wife'), 'giftClaims/g1_wife'), { ...claim('wife'), amount: 200000 }))
+    await assertSucceeds(writeClaim(doc(db('wife'), 'giftClaims/g1_wife'), { ...claim('wife'), amount: 40 }))
+    await assertSucceeds(writeClaim(doc(db('wife'), 'giftClaims/g1_wife'), { ...claim('wife'), amount: 12.5 }))
+    await assertFails(writeClaim(doc(db('wife'), 'giftClaims/g1_wife'), { ...claim('wife'), amount: 0 }))
+    await assertFails(writeClaim(doc(db('wife'), 'giftClaims/g1_wife'), { ...claim('wife'), amount: '40' }))
+    await assertFails(writeClaim(doc(db('wife'), 'giftClaims/g1_wife'), { ...claim('wife'), amount: 200000 }))
   })
   it('lets view-only accounts (extended family) claim and see claims, still never their own gifts', async () => {
-    await assertSucceeds(setDoc(doc(db('grandma'), 'giftClaims/g1_grandma'), claim('grandma')))
+    await assertSucceeds(writeClaim(doc(db('grandma'), 'giftClaims/g1_grandma'), claim('grandma')))
     await assertSucceeds(getDocs(query(collection(db('grandma'), 'giftClaims'), where('recipientId', '==', 'daughter'))))
     await assertFails(getDoc(doc(db('daughter'), 'giftClaims/g1_grandma')))
     await assertFails(setDoc(doc(db('grandma'), 'tasks/x'), item('gifts1', giftList, { createdBy: 'grandma' })))
@@ -1171,7 +1233,7 @@ describe('gift lists, secret ideas and claims', () => {
       await setDoc(doc(admin, 'lists/forGrandma'), { ...giftList, recipientId: 'grandma', ownerId: 'steve' })
       await setDoc(doc(admin, 'tasks/gg'), item('forGrandma', { ...giftList, ownerId: 'steve' }))
     })
-    await assertSucceeds(setDoc(doc(db('wife'), 'giftClaims/gg_wife'), { ...claim('wife'), listId: 'forGrandma', itemId: 'gg', recipientId: 'grandma' }))
+    await assertSucceeds(writeClaim(doc(db('wife'), 'giftClaims/gg_wife'), { ...claim('wife'), listId: 'forGrandma', itemId: 'gg', recipientId: 'grandma' }))
     await assertFails(getDocs(query(collection(db('grandma'), 'giftClaims'), where('recipientId', '==', 'grandma'))))
     await assertFails(setDoc(doc(db('grandma'), 'giftClaims/gg_grandma'), { ...claim('grandma'), listId: 'forGrandma', itemId: 'gg', recipientId: 'grandma' }))
   })
@@ -1181,37 +1243,37 @@ describe('gift lists, secret ideas and claims', () => {
     await assertFails(setDoc(doc(db('steve'), 'lists/toobig'), { ...lists.parentsOnly, sharedWith: [...many, 'one-more'] }))
   })
   it('checks claims: your own, the real recipient, the right item; the recipient can’t claim', async () => {
-    await assertFails(setDoc(doc(db('daughter'), 'giftClaims/g1_daughter'), claim('daughter')))
-    await assertFails(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { recipientId: 'wife' })))
-    await assertFails(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { recipientId: '' })))
-    await assertFails(setDoc(doc(db('steve'), 'giftClaims/g1_wife'), claim('steve')))
-    await assertFails(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('wife')))
-    await assertFails(setDoc(doc(db('steve'), 'giftClaims/x_steve'), claim('steve', { itemId: 'x' })))
-    await assertFails(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { qty: 0 })))
-    await assertSucceeds(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { qty: 2, note: 'Target' })))
-    await assertFails(setDoc(doc(db('wife'), 'giftClaims/g1_steve'), claim('steve', { bought: true })))
-    await assertFails(deleteDoc(doc(db('wife'), 'giftClaims/g1_steve')))
-    await assertSucceeds(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { bought: true })))
-    await assertSucceeds(deleteDoc(doc(db('steve'), 'giftClaims/g1_steve')))
+    await assertFails(writeClaim(doc(db('daughter'), 'giftClaims/g1_daughter'), claim('daughter')))
+    await assertFails(writeClaim(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { recipientId: 'wife' })))
+    await assertFails(writeClaim(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { recipientId: '' })))
+    await assertFails(writeClaim(doc(db('steve'), 'giftClaims/g1_wife'), claim('steve')))
+    await assertFails(writeClaim(doc(db('steve'), 'giftClaims/g1_steve'), claim('wife')))
+    await assertFails(writeClaim(doc(db('steve'), 'giftClaims/x_steve'), claim('steve', { itemId: 'x' })))
+    await assertFails(writeClaim(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { qty: 0 })))
+    await assertSucceeds(writeClaim(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { qty: 2, note: 'Target' })))
+    await assertFails(writeClaim(doc(db('wife'), 'giftClaims/g1_steve'), claim('steve', { bought: true })))
+    await assertFails(deleteClaim(doc(db('wife'), 'giftClaims/g1_steve')))
+    await assertSucceeds(writeClaim(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { bought: true })))
+    await assertSucceeds(deleteClaim(doc(db('steve'), 'giftClaims/g1_steve')))
   })
   it('pauses claim writes during consolidation and refuses new claims on removed ideas', async () => {
-    await assertSucceeds(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve')))
+    await assertSucceeds(writeClaim(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve')))
     await assertSucceeds(setDoc(doc(db('steve'), 'giftPlans/steve/items/g1'), { note: 'before' }))
     await env.withSecurityRulesDisabled(async (ctx) => {
       await updateDoc(doc(ctx.firestore() as unknown as Firestore, 'tasks/g1'), { giftMigration: true })
     })
-    await assertFails(setDoc(doc(db('wife'), 'giftClaims/g1_wife'), claim('wife')))
-    await assertFails(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { bought: true })))
+    await assertFails(writeClaim(doc(db('wife'), 'giftClaims/g1_wife'), claim('wife')))
+    await assertFails(writeClaim(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { bought: true })))
     await assertFails(setDoc(doc(db('steve'), 'giftPlans/steve/items/g1'), { note: 'during' }))
     await env.withSecurityRulesDisabled(async (ctx) => {
       await updateDoc(doc(ctx.firestore() as unknown as Firestore, 'tasks/g1'), { giftMigration: false, deleted: true })
     })
-    await assertFails(setDoc(doc(db('wife'), 'giftClaims/g1_wife'), claim('wife')))
-    await assertSucceeds(setDoc(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { bought: true })))
+    await assertFails(writeClaim(doc(db('wife'), 'giftClaims/g1_wife'), claim('wife')))
+    await assertSucceeds(writeClaim(doc(db('steve'), 'giftClaims/g1_steve'), claim('steve', { bought: true })))
     await assertSucceeds(setDoc(doc(db('steve'), 'giftPlans/steve/items/g1'), { note: 'after' }))
   })
   it('allows claims on a secret idea, still hidden from the recipient', async () => {
-    await assertSucceeds(setDoc(doc(db('wife'), 'giftClaims/s1_wife'), { ...claim('wife'), listId: 'secret1', itemId: 's1', title: 'Necklace' }))
+    await assertSucceeds(writeClaim(doc(db('wife'), 'giftClaims/s1_wife'), { ...claim('wife'), listId: 'secret1', itemId: 's1', title: 'Necklace' }))
     await assertFails(getDoc(doc(db('daughter'), 'giftClaims/s1_wife')))
   })
   it('protects shared wishes from every recipient, even if a list is deleted or recreated', async () => {
@@ -1232,7 +1294,9 @@ describe('gift lists, secret ideas and claims', () => {
     await assertFails(updateDoc(doc(db('steve'), 'tasks/shared-gift'), { listId: 'gifts1', ownerId: 'daughter', viewerVisible: false }))
     const groupClaim = { listId: 'shared', itemId: 'shared-gift', recipientId: 'group:shared', claimedBy: 'wife', title: 'Gift', qty: 1, bought: false, note: 'surprise' }
     const claimPath = 'giftSharedGroups/shared/claims/shared-gift_wife'
-    await assertSucceeds(setDoc(doc(db('wife'), claimPath), groupClaim))
+    await assertSucceeds(writeClaim(doc(db('wife'), claimPath), groupClaim))
+    expect((await assertSucceeds(getDoc(doc(db('steve'), 'giftClaimStatus/shared-gift')))).data()).toEqual({ listId: 'shared', count: 1 })
+    await assertSucceeds(getDoc(doc(db('daughter'), 'giftClaimStatus/shared-gift')))
     await assertSucceeds(getDocs(collection(db('wife'), 'giftSharedGroups/shared/claims')))
     await assertFails(getDoc(doc(db('steve'), claimPath)))
     await assertFails(getDocs(collection(db('daughter'), 'giftSharedGroups/shared/claims')))
@@ -1240,7 +1304,7 @@ describe('gift lists, secret ideas and claims', () => {
     await assertFails(setDoc(doc(db('daughter'), 'giftSharedGroups/shared/claims/shared-gift_daughter'), { ...groupClaim, claimedBy: 'daughter' }))
     await assertFails(updateDoc(doc(db('daughter'), claimPath), { note: 'changed' }))
     await assertFails(setDoc(doc(db('daughter'), 'giftClaims/shared-gift_daughter'), { ...groupClaim, claimedBy: 'daughter', recipientId: 'name:' }))
-    await assertSucceeds(setDoc(doc(db('grandma'), 'giftSharedGroups/shared/claims/shared-gift_grandma'), { ...groupClaim, claimedBy: 'grandma' }))
+    await assertSucceeds(writeClaim(doc(db('grandma'), 'giftSharedGroups/shared/claims/shared-gift_grandma'), { ...groupClaim, claimedBy: 'grandma' }))
     await assertSucceeds(deleteDoc(listRef))
     const other = { ...group, recipientIds: ['daughter', 'wife'] }
     await assertFails(setDoc(listRef, other))

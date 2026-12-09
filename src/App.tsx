@@ -19,7 +19,7 @@ function App() {
     case 'setup':
       return <Setup user={session.user} />
     case 'error':
-      return <main className="center error">Something went wrong: {session.message}</main>
+      return <main className="center"><section className="card" role="alert"><p className="error">Something went wrong: {session.message}</p><button type="button" onClick={() => window.location.reload()}>Reload Align</button></section></main>
     case 'ready':
       return (
         <DataProvider uid={session.user.uid} role={session.member.role} accessChangedAt={session.household.accessChangedAt?.toMillis?.() ?? 0}>

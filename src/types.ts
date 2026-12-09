@@ -300,6 +300,12 @@ export interface GiftClaim {
   amount?: number
 }
 
+/** giftClaimStatus/{itemId}: identity-free claim counts; recipients may opt in to seeing a marker. */
+export interface GiftClaimStatus {
+  listId: string
+  count: number
+}
+
 export type GiftPlanStatus = 'to-buy' | 'bought' | 'wrapped' | 'sent' | 'delivered'
 export interface GiftPlan {
   status?: GiftPlanStatus
