@@ -33,7 +33,7 @@ const REQUIRED = [
   '.game-invitations-list', '.game-invitation-row', '.balance-colors', '.balance-fixed', '.daily-chip.done', '.game-scoring-guide', '.logic-game-example', '.wordle-word-help',
   '.game-mini-example', '.game-mini-flowers', '.game-mini-flowerz', '.game-mini-glider', '.game-mini-hanoi', '.game-mini-list', '.game-mini-picture', '.game-mini-slider', '.game-mini-tetris', '.game-mini-wordle', '.lights-guide-table', '.lights-guide-pattern',
   '.photo-browser-image', '.photo-browser-timeline', '.photo-browser-filters',
-  '.card-race-map', '.card-race-node', '.card-race-line.complete',
+  '.card-race-map', '.card-race-node', '.card-race-line.complete', '.card-race-status', '.card-race-icons', '.wordle-message-slot',
   '.found-public', '.found-sticker', '.found-print-sheet',
 ]
 

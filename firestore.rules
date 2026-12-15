@@ -1090,8 +1090,13 @@ service cloud.firestore {
             && resource.data.status == 'active' && request.resource.data.status == 'ended'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players'])
-            && request.auth.uid in request.resource.data.diff(resource.data).addedKeys()
-            && request.resource.data.players[request.auth.uid].icon is string)
+            && request.resource.data.players is map
+            && request.resource.data.players.diff(resource.data.get('players', {})).affectedKeys().hasOnly([request.auth.uid])
+            && request.resource.data.players[request.auth.uid] is map
+            && request.resource.data.players[request.auth.uid].keys().hasOnly(['icon'])
+            && request.resource.data.players[request.auth.uid].icon is string
+            && request.resource.data.players[request.auth.uid].icon.size() > 0
+            && request.resource.data.players[request.auth.uid].icon.size() <= 32)
         );
       allow delete: if false;
 

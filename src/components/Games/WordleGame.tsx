@@ -546,16 +546,16 @@ export function WordleGame({ challenge, day, daily = false }: { challenge?: Game
               <div className="wordle-notification-row" role="status" aria-live="polite" aria-atomic="true">
                 {notice}
               </div>
-            ) : guessError ? (
-              <p className="wordle-guess-error" role="alert">
-                {guessError}
-                {' '}<button type="button" className="secondary small" onClick={() => void submitGuess()} disabled={submitting || ending || !validWord(guess, game.length)}>Try again</button>
-              </p>
             ) : (
-              <p className="muted small wordle-guess-count" role="status" aria-live="polite" aria-atomic="true">
-                {submitting ? 'Checking your guess…' : `Guess ${game.guesses.length + 1} of ${WORDLE_MAX_GUESSES}`}
-                {notice ? ` · ${notice}` : ''}
-              </p>
+              <div className="wordle-message-slot">
+                {guessError ? <p className="wordle-guess-error" role="alert">
+                  {guessError}
+                  {' '}<button type="button" className="secondary small" onClick={() => void submitGuess()} disabled={submitting || ending || !validWord(guess, game.length)}>Try again</button>
+                </p> : <p className="muted small wordle-guess-count" role="status" aria-live="polite" aria-atomic="true">
+                  {submitting ? 'Checking your guess…' : `Guess ${game.guesses.length + 1} of ${WORDLE_MAX_GUESSES}`}
+                  {notice ? ` · ${notice}` : ''}
+                </p>}
+              </div>
             )}
 
             {!game.complete && (

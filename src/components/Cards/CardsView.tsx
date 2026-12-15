@@ -252,6 +252,9 @@ export function CardsView({ list }: { list: List }) {
   return (
     <section className="cards-view">
       <ListHeader list={list} tools={editing} />
+      {app.route.view === 'list' && app.route.raceId && (
+        <button type="button" className="secondary small" onClick={() => app.navigate({ view: 'challenges', raceId: app.route.view === 'list' ? app.route.raceId : undefined })}>Back to challenge map</button>
+      )}
 
       <div className="day-section">
         <SectionHeader icon="todo" title="Study" count={`${known}/${cards.length} known`} help="cards" />

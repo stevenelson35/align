@@ -60,7 +60,7 @@ export const GAMES = [
   {
     id: 'combine',
     name: 'Sum Up',
-    description: 'Today’s number puzzle: swipe equal neighbors together into their sum until one square is left. 3 × 3, or bigger for a challenge.',
+    description: 'Today’s number puzzle: swipe equal neighbors together into their sum until one square is left. 4 × 4 by default, with other sizes available.',
     scoreOrder: ['hints', 'ms'],
   },
   {

@@ -17,7 +17,8 @@ export function CardRaces({ page = false }: { page?: boolean }) {
   const app = useApp()
   const { races, error, loading } = useCardRaces(app.uid, app.canPlay)
   const [making, setMaking] = useState(false)
-  const visible = races.filter((race) => page || race.status === 'active')
+  const target = page && app.route.view === 'challenges' ? app.route.raceId : undefined
+  const visible = races.filter((race) => target ? race.id === target : page || race.status === 'active')
   if (!page && !visible.length && !error) return null
   return (
     <div className="day-section card-races">
@@ -29,6 +30,8 @@ export function CardRaces({ page = false }: { page?: boolean }) {
       {making && <NewCardRace onDone={() => setMaking(false)} />}
       {error && <p className="error">Flashcard challenges could not load: {error}</p>}
       {page && loading && <p className="muted small">Loading flashcard challenges…</p>}
+      {target && !loading && !error && !visible.length && <p className="muted">This flashcard challenge is no longer available.</p>}
+      {target && <button type="button" className="link small" onClick={() => app.navigate({ view: 'challenges' })}>All challenges</button>}
       {visible.map((race) => <CardRaceCard key={race.id} race={race} />)}
     </div>
   )
@@ -115,11 +118,19 @@ function CardRaceCard({ race }: { race: CardRace }) {
   const { lists, listItems, loaded } = useData()
   const progress = useRaceProgress(race.id, !!race.createdAt)
   const [stored, saveStored] = useStoredFlag(`align-card-race-${race.id}`, false)
+  const [openedFromSet, setOpenedFromSet] = useState(app.route.view === 'challenges' && app.route.raceId === race.id)
+  const expanded = stored || openedFromSet
   const setOpen = useTodayExpansion(stored, saveStored)
+  function toggleOpen() {
+    setOpenedFromSet(false)
+    setOpen(!expanded)
+  }
   const [shown, setShown] = useState<string[]>(() => race.invited)
   const [error, setError] = useState<string | null>(null)
   const [icon, setIcon] = useState<string>(race.players?.[app.uid]?.icon ?? PLAYER_ICONS[0])
   const [savingIcon, setSavingIcon] = useState(false)
+  const [editingIcon, setEditingIcon] = useState(false)
+  const [simple, setSimple] = useStoredFlag('align-card-race-simple', true)
   const members = race.invited.map((uid) => ({ uid, member: app.household.members[uid], progress: progress.players.find((p) => p.uid === uid) }))
     .filter((person) => person.member)
   const scores = members.map((person) => ({ ...person, stats: raceStats(race, person.progress) }))
@@ -136,25 +147,25 @@ function CardRaceCard({ race }: { race: CardRace }) {
     if (!window.confirm('End this flashcard challenge? Its results will stay visible.')) return
     try { await endCardRace(race.id) } catch (err) { setError(errorText(err)) }
   }
-  async function changeIcon(newIcon: string) {
-    setIcon(newIcon)
+  async function saveIcon() {
     setSavingIcon(true)
+    setError(null)
     try {
-      await saveCardRacePlayer(race.id, app.uid, newIcon)
+      await saveCardRacePlayer(race.id, app.uid, icon)
+      setEditingIcon(false)
     } catch (err) {
       setError(errorText(err))
-      setIcon(race.players?.[app.uid]?.icon ?? PLAYER_ICONS[0])
     } finally {
       setSavingIcon(false)
     }
   }
   return (
     <article className={`challenge-card card-race${race.status === 'ended' ? ' ended' : ''}`}>
-      <SectionHeader icon="trophy" title={race.title} onTitleClick={() => setOpen(!stored)} expanded={stored} help="cards"
+      <SectionHeader icon="trophy" title={race.title} onTitleClick={toggleOpen} expanded={expanded} help="cards"
         beside={!progress.loading && !progress.error ? <ChallengeTrack c={{ players, goalIcon: '🏁' }} /> : undefined}>
-        <button type="button" className="link small" onClick={() => setOpen(!stored)} aria-expanded={stored}>{stored ? 'Hide' : 'Show'}</button>
+        <button type="button" className="link small" onClick={toggleOpen} aria-expanded={expanded}>{expanded ? 'Hide' : 'Show'}</button>
       </SectionHeader>
-      {stored && <div className="tile-body card-race-detail">
+      {expanded && <div className="tile-body card-race-detail">
         {progress.error && <p className="error">Challenge progress could not load: {progress.error}</p>}
         {progress.loading && <p className="muted">Loading progress…</p>}
         {unavailable && <p className="error">A set or card in this challenge is no longer available to you. Ask its owner to restore access or the creator to end the challenge.</p>}
@@ -167,18 +178,29 @@ function CardRaceCard({ race }: { race: CardRace }) {
             <span className="card-race-person" style={{ background: member.color }} aria-hidden="true">{race.players?.[uid]?.icon ?? member.displayName.charAt(0).toUpperCase()}</span> {member.displayName}
           </button>
         ))}</div>
-        <div className="card">
-          <span className="label small">Your icon</span>
+        <div className="row wrap">
+          <button type="button" className="secondary small" onClick={() => {
+            setIcon(race.players?.[app.uid]?.icon ?? PLAYER_ICONS[0])
+            setEditingIcon(!editingIcon)
+          }}>{editingIcon ? 'Cancel settings' : 'My settings'}</button>
+          <button type="button" className="secondary small" onClick={() => setSimple(!simple)}>
+            {simple ? 'Detailed map' : 'Simple map'}
+          </button>
+        </div>
+        {editingIcon && <div className="card">
+          <span className="label small">Your icon for this challenge</span>
           <div className="emoji-choices" role="radiogroup" aria-label="Your icon">
             {PLAYER_ICONS.map((x) => (
-              <button key={x} type="button" className={x === icon ? 'on' : ''} disabled={savingIcon} onClick={() => void changeIcon(x)} aria-pressed={x === icon}>
+              <button key={x} type="button" className={x === icon ? 'on' : ''} disabled={savingIcon} onClick={() => setIcon(x)} aria-pressed={x === icon}>
                 {x}
               </button>
             ))}
           </div>
-        </div>
-        <RaceMap race={race} shown={members.filter((person) => shown.includes(person.uid))} />
-        {!progress.loading && !progress.error && <ul className="card-race-stats">
+          <button type="button" className="small" disabled={savingIcon} onClick={() => void saveIcon()}>{savingIcon ? 'Saving…' : 'Save icon'}</button>
+        </div>}
+        {simple && <p className="muted small">Icons appear after a correct answer: amber means in progress, green means complete. Colored lines show completed paths.</p>}
+        <RaceMap race={race} shown={members.filter((person) => shown.includes(person.uid))} simple={simple} />
+        {!simple && !progress.loading && !progress.error && <ul className="card-race-stats">
           {scores.filter((person) => shown.includes(person.uid)).map(({ uid, member, stats }) => (
             <li key={uid}><strong>{member.displayName}</strong>: {stats.setsDone} sets and {stats.cardsDone} cards completed · {stats.remaining === null ? 'route unavailable' : `${stats.remaining} cards remaining on closest route`} ({stats.percent}%)</li>
           ))}
@@ -190,10 +212,10 @@ function CardRaceCard({ race }: { race: CardRace }) {
   )
 }
 
-function RaceMap({ race, shown }: { race: CardRace; shown: { uid: string; member: { displayName: string; color: string }; progress?: RaceProgress }[] }) {
+function RaceMap({ race, shown, simple }: { race: CardRace; shown: { uid: string; member: { displayName: string; color: string }; progress?: RaceProgress }[]; simple: boolean }) {
   const { navigate } = useApp()
   const { lists } = useData()
-  const spacing = Math.max(100, 65 + shown.length * 20)
+  const spacing = simple ? Math.max(110, 75 + Math.ceil(shown.length / 3) * 28) : Math.max(100, 65 + shown.length * 20)
   const height = 100 + race.stages.length * spacing
   const stageY = (index: number) => 70 + index * spacing
   const nodeX = (index: number, count: number) => (index + 1) * 400 / (count + 1)
@@ -232,14 +254,15 @@ function RaceMap({ race, shown }: { race: CardRace; shown: { uid: string; member
             width: `${Math.min(70, 90 / stage.sets.length)}%`,
             boxShadow: completedBy.length > 0 ? completedBy.map((p, idx) => `inset 0 0 0 ${2 + idx * 2}px ${p.member.color}`).join(', ') : undefined,
           }}
-          disabled={!list} onClick={() => navigate({ view: 'list', listId: set.listId, timeline: false })}>
+          disabled={!list} onClick={() => navigate({ view: 'list', listId: set.listId, timeline: false, raceId: race.id })}>
           <strong>{list?.name ?? 'Unavailable set'}</strong>
-          {shown.map(({ uid, member, progress }) => {
+          <span className={simple ? 'card-race-icons' : 'card-race-details'}>{shown.map(({ uid, member, progress }) => {
             const stats = raceSetStats(set, progress)
+            if (simple && !stats.done) return null
             return <span key={uid} className="card-race-node-progress" title={`${member.displayName}: ${stats.done} of ${stats.total}`}>
-              <span className="card-race-person" style={{ background: member.color }}>{member.displayName.charAt(0).toUpperCase()}</span> {stats.done}/{stats.total}{stats.complete ? ' ✓' : ''}
+              <span className={`card-race-person${simple ? ` card-race-status ${stats.complete ? 'complete' : 'in-progress'}` : ''}`} style={{ background: member.color }} aria-label={`${member.displayName}: ${stats.done} of ${stats.total}`}>{race.players?.[uid]?.icon ?? member.displayName.charAt(0).toUpperCase()}</span>{!simple && <> {stats.done}/{stats.total}{stats.complete ? ' ✓' : ''}</>}
             </span>
-          })}
+          })}</span>
         </button>
       }))}
       <span className="card-race-endpoint" style={{ top: height - 30 }}>🏁 Finish</span>

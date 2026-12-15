@@ -688,6 +688,20 @@ firestore.rules, firestore.indexes.json
 
 ## 13. Status & Handoff
 
+### Daily games and flashcard map (2026-12-15)
+- Today's games icon opens a combined leaderboard, ranking completed daily games first and combined time second.
+  Wordle give-ups count; Sum Up counts once using the fastest completed size. The leaderboard links directly to
+  each game and follows Lights Out in the daily series. Sum Up defaults to 4 × 4; other sizes remain available.
+- Wordle reserves a fixed-height, scrollable message area while playing so a rejected guess does not move its keyboard.
+- Flashcard maps default to a simpler view with progress icons and colored completed paths; Detailed map restores
+  counts. My settings saves a per-challenge icon. Studying a map set has Back to challenge map. Existing maps remain
+  fixed: create a new map for a different route (up to eight stages, three sets per stage).
+- **Deploy Firestore rules before the web app.** The rules fix permits invited players to save only their own icon.
+  Rules tests cover initial saves, changes and attempts to edit others' icons.
+- Verified 454 unit tests (excluding the existing hanging Flowerz test), 124 rules tests, build and lint (existing
+  warnings), and 390 × 800 emulator browser checks of the leaderboard, 4 × 4 default, Wordle message, icon saving,
+  both map modes and return navigation.
+
 ### Flashcard answer faces (2026-12-09)
 - Flashcards flip from question/choices to question/answer and map (or other answer details) in the same card
   space. The old choices are hidden and inert on the back, rather than left above the answer. Keyboard focus moves

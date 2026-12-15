@@ -12,7 +12,7 @@ export type Route =
   /** Another day's view (today is `today`). */
   | { view: 'day'; day: string }
   | { view: 'work' }
-  | { view: 'list'; listId: string; timeline: boolean }
+  | { view: 'list'; listId: string; timeline: boolean; raceId?: string }
   | { view: 'boards' }
   /** A board; `itemId` opens one item's details (links in texts). */
   | { view: 'board'; boardId: string; itemId?: string }
@@ -47,7 +47,7 @@ export type Route =
   | { view: 'inbox' }
   /** Everything in Align as a page (☰ on a phone). */
   | { view: 'library' }
-  | { view: 'challenges' }
+  | { view: 'challenges'; raceId?: string }
   | { view: 'found-items' }
   /** One kind of list on its own page ("Gifts", "Notes"…: a section of the menu). */
   | { view: 'kind'; section: string }
@@ -69,12 +69,13 @@ export function parseRoute(hash: string): Route {
     case 'calendar':
     case 'learn':
     case 'library':
-    case 'challenges':
     case 'inbox':
     case 'daily':
     case 'languages':
     case 'found-items':
       return { view: parts[0] }
+    case 'challenges':
+      return parts[1] ? { view: 'challenges', raceId: parts[1] } : { view: 'challenges' }
     case 'photos':
       return parts[1] === 'browse' ? { view: 'photos', browser: true } : { view: 'photos' }
     case 'map':
@@ -87,7 +88,9 @@ export function parseRoute(hash: string): Route {
     case 'help':
       return HELP_TOPICS.some((t) => t.id === parts[1]) ? { view: 'help', topic: parts[1] as HelpTopicId } : { view: 'help' }
     case 'list':
-      if (parts[1]) return { view: 'list', listId: parts[1], timeline: parts[2] === 'timeline' }
+      if (parts[1]) return parts[2] === 'race' && parts[3]
+        ? { view: 'list', listId: parts[1], timeline: false, raceId: parts[3] }
+        : { view: 'list', listId: parts[1], timeline: parts[2] === 'timeline' }
       break
     case 'board':
       if (parts[1]) return parts[2] ? { view: 'board', boardId: parts[1], itemId: parts[2] } : { view: 'board', boardId: parts[1] }
@@ -102,6 +105,7 @@ export function parseRoute(hash: string): Route {
       if (parts[1]) return { view: 'goal', goalId: parts[1] }
       break
     case 'games':
+      if (parts[1] === 'daily' && !parts[2]) return { view: 'games', daily: true }
       if (parts[1] === 'daily' && parts[2]) return { view: 'games', gameId: parts[2], daily: true }
       if (parts[1] === 'play' && parts[2])
         return /^\d{4}-\d{2}-\d{2}$/.test(parts[3] ?? '') ? { view: 'games', gameId: parts[2], day: parts[3] } : { view: 'games', gameId: parts[2] }
@@ -120,7 +124,7 @@ export function routeHash(route: Route): string {
     case 'home':
       return '#/all'
     case 'list':
-      return `#/list/${encodeURIComponent(route.listId)}${route.timeline ? '/timeline' : ''}`
+      return `#/list/${encodeURIComponent(route.listId)}${route.raceId ? `/race/${encodeURIComponent(route.raceId)}` : route.timeline ? '/timeline' : ''}`
     case 'board':
       return `#/board/${encodeURIComponent(route.boardId)}${route.itemId ? `/${encodeURIComponent(route.itemId)}` : ''}`
     case 'task':
@@ -132,7 +136,9 @@ export function routeHash(route: Route): string {
     case 'goal':
       return `#/goal/${encodeURIComponent(route.goalId)}`
     case 'games':
-      return route.challengeId ? `#/games/${encodeURIComponent(route.challengeId)}` : route.gameId ? `#/games/${route.daily ? 'daily' : 'play'}/${encodeURIComponent(route.gameId)}${route.day ? `/${route.day}` : ''}` : '#/games'
+      return route.challengeId ? `#/games/${encodeURIComponent(route.challengeId)}` : route.gameId ? `#/games/${route.daily ? 'daily' : 'play'}/${encodeURIComponent(route.gameId)}${route.day ? `/${route.day}` : ''}` : route.daily ? '#/games/daily' : '#/games'
+    case 'challenges':
+      return route.raceId ? `#/challenges/${encodeURIComponent(route.raceId)}` : '#/challenges'
     case 'photos':
       return route.browser ? '#/photos/browse' : '#/photos'
     case 'help':

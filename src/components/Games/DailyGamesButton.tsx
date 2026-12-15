@@ -1,10 +1,10 @@
-import { DAILY_GAMES, nextDaily } from '../../games/catalog'
+import { DAILY_GAMES } from '../../games/catalog'
 import { useApp } from '../../hooks/useApp'
 import { useDailyDone } from '../../hooks/useDailyDone'
 import { Icon } from '../UI/Icon'
 
 /**
- * 🧩 in Today's header: straight into today's daily games (the first one not done), with how many are left as a
+ * 🧩 in Today's header: today's leaderboard, with how many games are left as a
  * small number (none once they're all done).
  */
 export function DailyGamesButton() {
@@ -16,7 +16,7 @@ export function DailyGamesButton() {
     <button
       type="button"
       className="link header-icon daily-games-button"
-      onClick={() => app.navigate({ view: 'games', gameId: nextDaily(done), daily: true })}
+      onClick={() => app.navigate({ view: 'games', daily: true })}
       title={left ? `Play today’s daily games (${left} left)` : 'Today’s daily games: all done'}
       aria-label={left ? `Play today’s daily games, ${left} left` : 'Today’s daily games, all done'}
     >

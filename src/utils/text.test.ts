@@ -20,6 +20,14 @@ describe('texting', () => {
     expect(parseRoute('#/games/stars')).toEqual({ view: 'games', gameId: 'stars' })
     expect(parseRoute('#/games/invitation-id')).toEqual({ view: 'games', challengeId: 'invitation-id' })
   })
+  it('round-trips the daily leaderboard and a flashcard map study link', () => {
+    const daily = { view: 'games', daily: true } as const
+    const race = { view: 'list', listId: 'cards', timeline: false, raceId: 'race one' } as const
+    expect(parseRoute(routeHash(daily))).toEqual(daily)
+    expect(parseRoute(routeHash(race))).toEqual(race)
+    const challenge = { view: 'challenges', raceId: 'race one' } as const
+    expect(parseRoute(routeHash(challenge))).toEqual(challenge)
+  })
 
   it('round-trips both photo views without changing the existing photos route', () => {
     expect(parseRoute(routeHash({ view: 'photos' }))).toEqual({ view: 'photos' })

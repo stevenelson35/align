@@ -4017,6 +4017,23 @@ button.today-sheet-title {
 .card-race-node-progress {
   white-space: nowrap;
 }
+.card-race-icons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+.card-race-details {
+  display: grid;
+}
+.card-race-status {
+  outline: 2px solid #d4893a;
+  outline-offset: 1px;
+  margin: 0.15rem;
+}
+.card-race-status.complete {
+  outline-color: #2da44e;
+}
 .card-race-node > strong {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -5902,6 +5919,13 @@ input.ladder-sparks {
 .wordle-key.absent {
   color: white;
   background: var(--wordle-key-absent);
+}
+.wordle-message-slot {
+  height: 3.5rem;
+  min-width: 0;
+  display: grid;
+  align-items: center;
+  overflow: auto;
 }
 .wordle-guess-error {
   max-width: 100%;

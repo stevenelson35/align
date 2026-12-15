@@ -72,7 +72,7 @@ export function LogicGame({ id, daily = false }: { id: LogicGameId; daily?: bool
   const day = today()
   const game = gameById(id)!
   // Sum Up comes in 3 × 3, 4 × 4 and 5 × 5 (each its own daily puzzle and times); the rest have one size.
-  const [size, setSize] = useState(3)
+  const [size, setSize] = useState(4)
   // A practice puzzle: its own random board, untimed for the results.
   const [practice, setPractice] = useState<number | null>(null)
   const seed = practice ?? daySeed(id === 'combine' ? `combine-${size}` : id, day)

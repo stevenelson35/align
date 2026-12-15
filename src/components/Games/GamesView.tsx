@@ -5,7 +5,7 @@ import { useApp } from '../../hooks/useApp'
 import { isLightsOutSolved, lightsOutBoard, lightsOutHint, newLightsOutSeed, toggleLights } from '../../games/lightsOut'
 import { celebrate } from '../../utils/celebrate'
 import { Icon } from '../UI/Icon'
-import { compareGameResults, dailyAfter, DAILY_GAMES, formatGameResult, GAMES, gameById, isDailyGame, nextDaily, type GameId } from '../../games/catalog'
+import { compareGameResults, DAILY_GAMES, formatGameResult, GAMES, gameById, isDailyGame, nextDaily, type GameId } from '../../games/catalog'
 import { GameTile } from './GameTile'
 import { setPinnedGames } from '../../firebase/db'
 import { TowerOfHanoiGame } from './TowerOfHanoiGame'
@@ -27,6 +27,7 @@ import { isLogicGame } from '../../games/logic'
 import { dailyFinishedHere, markDailyFinished, readDailyStart, saveDailyStart } from '../../games/dailyStorage'
 import { TetrisGame } from './TetrisGame'
 import { LightsOutGuide } from './LightsOutGuide'
+import { DailyLeaderboard } from './DailyLeaderboard'
 
 const seconds = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`
 export function GamesView({ challengeId, gameId, day, daily = false }: { challengeId?: string; gameId?: string; day?: string; /** Playing through today's daily games: the bar, and no challenges. */ daily?: boolean }) {
@@ -261,6 +262,7 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
   if (selectedGame === 'flowerz') return <FlowerzGame />
   if (selectedGame === 'glider') return <GliderGame />
   if (selectedGame === 'tetris') return <TetrisGame />
+  if (daily && !selectedGame && !challengeId) return <DailyLeaderboard />
   // Today's daily games: the bar to step through them (not on a challenge).
   const dailyBar = daily && !challengeId && selectedGame && isDailyGame(selectedGame) ? <DailyBar current={selectedGame} /> : null
   if (selectedGame && isLogicGame(selectedGame))
@@ -328,8 +330,8 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
   const myLights = scores.find((x) => x.uid === app.uid)
   const lightsAfter = (
     <div className="row wrap logic-after">
-      <button type="button" onClick={() => app.navigate({ view: 'games', gameId: dailyAfter('lights-out'), daily: true })}>
-        Next daily: {gameById(dailyAfter('lights-out'))?.name} <Icon name="chevron-right" />
+      <button type="button" onClick={() => app.navigate({ view: 'games', daily: true })}>
+        Next: Leaderboard <Icon name="chevron-right" />
       </button>
       <button type="button" className="secondary" onClick={practiceLights}>
         Practice puzzle
