@@ -126,4 +126,24 @@ describe('Block Blaster', () => {
     expect(pieceCanFit(next.board, next.tray[1]!)).toBe(false)
     expect(next.gameOver).toBe(true)
   })
+
+  it('checks remaining moves only after the placement clears space', () => {
+    const game = emptyGame()
+    const horizontalPair = pair('remaining')
+    game.board = Array.from({ length: 64 }, (_, index) =>
+      (Math.floor(index / 8) + index % 8) % 2 === 0 ? { color: 1 } : null,
+    )
+    for (let col = 0; col < 6; col++) {
+      game.board[col] = { color: 1 }
+    }
+    game.board[6] = { color: 2 }
+    game.tray = [single('clear'), horizontalPair]
+
+    expect(pieceCanFit(game.board, horizontalPair)).toBe(false)
+    const next = placeBlockPiece(game, 0, 0, 7, () => 0)
+    expect(next.lastMove?.lines).toBe(1)
+    expect(next.board.slice(0, 8).every((cell) => !cell)).toBe(true)
+    expect(pieceCanFit(next.board, horizontalPair)).toBe(true)
+    expect(next.gameOver).toBe(false)
+  })
 })

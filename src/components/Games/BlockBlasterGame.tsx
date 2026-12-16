@@ -118,6 +118,7 @@ export function BlockBlasterGame() {
   const [blastCells, setBlastCells] = useState<number[]>([])
   const [dropCells, setDropCells] = useState<number[]>([])
   const [scoreBurst, setScoreBurst] = useState<{ id: number; points: number; lines: number; boardClear: boolean } | null>(null)
+  const [dragPoint, setDragPoint] = useState<{ x: number; y: number; overBoard: boolean } | null>(null)
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('align-block-blaster-sound') === 'on')
   const gameRef = useRef<HTMLElement>(null)
   const boardRef = useRef<HTMLDivElement>(null)
@@ -242,7 +243,8 @@ export function BlockBlasterGame() {
 
   function trayPointerDown(index: number, event: ReactPointerEvent<HTMLButtonElement>) {
     if (!game.tray[index] || game.gameOver) return
-    selectPiece(index)
+    setSelected(index)
+    setDragPoint({ x: event.clientX, y: event.clientY, overBoard: false })
     dragRef.current = { index, x: event.clientX, y: event.clientY, moved: false }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
@@ -253,6 +255,7 @@ export function BlockBlasterGame() {
     if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 5) drag.moved = true
     if (!drag.moved) return
     const next = pointerPosition(event)
+    setDragPoint({ x: event.clientX, y: event.clientY, overBoard: !!next })
     if (next) setPosition(next)
   }
 
@@ -262,6 +265,7 @@ export function BlockBlasterGame() {
       const next = pointerPosition(event)
       if (!next || !commit(drag.index, next)) setSelected(null)
     }
+    setDragPoint(null)
     dragRef.current = null
   }
 
@@ -409,7 +413,7 @@ export function BlockBlasterGame() {
                 </button>
               )
             })}
-            {selectedPiece && (
+            {selectedPiece && dragPoint?.overBoard && (
               <div
                 className={`block-blaster-drag-ghost${preview.valid ? ' valid' : ' invalid'}`}
                 style={{
@@ -446,6 +450,21 @@ export function BlockBlasterGame() {
             )}
           </div>
 
+          {selectedPiece && dragPoint && !dragPoint.overBoard && (
+            <div
+              className="block-blaster-floating-ghost"
+              style={{
+                left: dragPoint.x,
+                top: dragPoint.y,
+                gridTemplateColumns: `repeat(${pieceSize(selectedPiece).width}, 1fr)`,
+                width: `calc(${pieceSize(selectedPiece).width} * clamp(1.5rem, 7vw, 2.5rem))`,
+              }}
+              aria-hidden="true"
+            >
+              <PieceDrawing piece={selectedPiece} level={game.level} />
+            </div>
+          )}
+
           <div className="block-blaster-tray-label">
             <strong>Choose a piece</strong>
             <span className="muted small">Drag to place · tap a piece, then the board also works</span>
@@ -464,8 +483,11 @@ export function BlockBlasterGame() {
                   onPointerDown={(event) => trayPointerDown(index, event)}
                   onPointerMove={trayPointerMove}
                   onPointerUp={trayPointerUp}
-                  onPointerCancel={() => { dragRef.current = null }}
-                  onClick={() => piece && selectPiece(index)}
+                  onPointerCancel={() => {
+                    dragRef.current = null
+                    setDragPoint(null)
+                    setSelected(null)
+                  }}
                 >
                   {piece ? <PieceDrawing piece={piece} level={game.level} disabled={!available} /> : <span className="block-blaster-tray-used">Placed ✓</span>}
                 </button>

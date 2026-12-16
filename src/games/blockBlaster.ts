@@ -169,6 +169,10 @@ export function remainingMoves(game: BlockBlasterGame): boolean {
   return game.tray.some((piece) => piece && pieceCanFit(game.board, piece))
 }
 
+export function assessBlockBlasterGameOver(game: BlockBlasterGame): BlockBlasterGame {
+  return { ...game, gameOver: !remainingMoves(game) }
+}
+
 function fullLineIndexes(board: (BlockBlasterCell | null)[]): number[] {
   const cleared = new Set<number>()
   for (let row = 0; row < BLOCK_BLASTER_SIZE; row++) {
@@ -225,7 +229,7 @@ function dealTray(game: BlockBlasterGame, random: () => number): BlockBlasterGam
       }
     }
   }
-  return { ...game, tray, gameOver: !tray.some((piece) => pieceCanFit(game.board, piece)) }
+  return assessBlockBlasterGameOver({ ...game, tray })
 }
 
 function makePieceFromShape(shape: ShapeDefinition, id: number, theme: BlockBlasterTheme, level: number, random: () => number): BlockBlasterPiece {
@@ -283,6 +287,5 @@ export function placeBlockPiece(
     lastMove: { piece: trayIndex, placedCells: preview.cells, cells: clearCells, lines, points, combo, boardClear },
   }
   if (tray.every((candidate) => !candidate)) next = dealTray(next, random)
-  else next = { ...next, gameOver: !remainingMoves(next) }
-  return next
+  return assessBlockBlasterGameOver(next)
 }
