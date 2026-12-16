@@ -8401,6 +8401,15 @@ a.entry-title .icon:last-child {
     radial-gradient(circle at 8px 8px, color-mix(in srgb, #8b5e3c 12%, transparent) 0 2px, transparent 2.5px) 0 0 / 22px 22px,
     linear-gradient(145deg, color-mix(in srgb, #f6dfc6 42%, var(--surface)), var(--surface));
 }
+.block-blaster-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+.block-blaster-toolbar button {
+  min-width: 0;
+  font-size: 0.72rem;
+}
 .block-blaster-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -8421,17 +8430,11 @@ a.entry-title .icon:last-child {
 .block-blaster-stats strong {
   font-size: 1rem;
 }
-.block-blaster-instruction,
-.block-blaster-combo {
-  min-height: 1.25rem;
-  margin: 0;
-  text-align: center;
-  font-size: 0.82rem;
+.block-blaster-stat-pop {
+  animation: block-blaster-stat-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.block-blaster-combo {
-  color: var(--brand);
-  font-weight: 750;
-  animation: block-blaster-message 0.55s ease-out;
+.block-blaster-score-stat {
+  color: color-mix(in srgb, var(--block-color) 72%, var(--text));
 }
 .block-blaster-board {
   position: relative;
@@ -8487,6 +8490,9 @@ a.entry-title .icon:last-child {
 .block-blaster-cell.will-clear {
   filter: brightness(1.2);
   box-shadow: 0 0 0 2px #fff, 0 0 12px 3px var(--block-color);
+}
+.block-blaster-cell.landing {
+  animation: block-blaster-land 0.48s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .block-blaster-cell.invalid-preview {
   cursor: not-allowed;
@@ -8573,22 +8579,100 @@ a.entry-title .icon:last-child {
   color: var(--muted);
   font-size: 0.72rem;
 }
-.block-blaster-controls {
+.block-blaster-drag-ghost {
+  position: absolute;
+  z-index: 6;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.35rem;
-  width: min(100%, 23rem);
-  margin-inline: auto;
+  gap: 3px;
+  padding: 2px;
+  pointer-events: none;
+  opacity: 0.68;
+  transition: left 35ms linear, top 35ms linear;
+  filter: drop-shadow(0 5px 6px rgb(0 0 0 / 0.25));
 }
-.block-blaster-controls button {
+.block-blaster-drag-ghost.invalid {
+  opacity: 0.48;
+  filter: grayscale(0.35) drop-shadow(0 4px 6px rgb(0 0 0 / 0.25));
+}
+.block-blaster-ghost-block {
+  display: grid;
   min-width: 0;
-  min-height: 2.7rem;
-  padding: 0.35rem;
-  font-weight: 750;
+  min-height: 0;
+  place-items: center;
+  border: 2px solid rgb(255 255 255 / 0.85);
+  border-radius: 0.28rem;
+  color: #fff;
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 0.42), transparent 45%),
+    var(--block-color);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.13), 0 0 9px rgb(255 255 255 / 0.45);
+  font-size: clamp(0.68rem, 3vw, 1.2rem);
 }
-.block-blaster-keyboard {
-  margin: -0.25rem 0 0;
+.block-blaster-drag-ghost.invalid .block-blaster-ghost-block {
+  border-color: #ff6b6b;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.4), 0 0 9px #ff6b6b;
+}
+.block-blaster-points-burst {
+  position: absolute;
+  z-index: 10;
+  top: 44%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  pointer-events: none;
+  color: #fff;
   text-align: center;
+  text-shadow: 0 2px 7px rgb(0 0 0 / 0.65);
+  transform: translate(-50%, -50%);
+  animation: block-blaster-points 1.05s ease-out forwards;
+}
+.block-blaster-points-burst strong {
+  font-size: clamp(1.6rem, 10vw, 3rem);
+  line-height: 1;
+}
+.block-blaster-points-burst > span {
+  padding: 0.12rem 0.4rem;
+  border-radius: 1rem;
+  background: rgb(20 25 33 / 0.68);
+  font-size: 0.78rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.block-blaster-points-burst.board-clear {
+  top: 38%;
+  animation-duration: 1.75s;
+}
+.block-blaster-clear-picture {
+  display: grid;
+  width: 4.5rem;
+  height: 4.5rem;
+  place-items: center;
+  border: 3px solid rgb(255 255 255 / 0.72);
+  border-radius: 50%;
+  background: conic-gradient(from 45deg, #f472b6, #f59e0b, #34d399, #60a5fa, #a78bfa, #f472b6);
+  box-shadow: 0 0 1.4rem rgb(255 255 255 / 0.8);
+  font-size: 2.4rem;
+  animation: block-blaster-clear-spin 1.1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.block-blaster-board-confetti {
+  position: absolute;
+  z-index: 9;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.block-blaster-board-confetti i {
+  --angle: calc(var(--i) * 22.5deg);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.45rem;
+  height: 0.85rem;
+  border-radius: 0.12rem;
+  background: hsl(calc(var(--i) * 28deg) 88% 62%);
+  animation: block-blaster-confetti 1.35s cubic-bezier(0.2, 0.65, 0.35, 1) forwards;
+  transform: rotate(var(--angle));
 }
 .block-blaster-actions {
   padding-top: 0.55rem;
@@ -8619,6 +8703,32 @@ a.entry-title .icon:last-child {
 @keyframes block-blaster-preview {
   50% { opacity: 0.88; }
 }
+@keyframes block-blaster-land {
+  0% { transform: scale(0.75); filter: brightness(1.8); }
+  55% { transform: scale(1.1); filter: brightness(1.25); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+@keyframes block-blaster-stat-pop {
+  0% { transform: scale(0.72); opacity: 0.35; }
+  50% { transform: scale(1.28); }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes block-blaster-points {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.65); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  68% { opacity: 1; transform: translate(-50%, -95%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -230%) scale(0.76); }
+}
+@keyframes block-blaster-clear-spin {
+  from { opacity: 0; transform: rotate(-110deg) scale(0.25); }
+  65% { opacity: 1; transform: rotate(18deg) scale(1.15); }
+  to { transform: rotate(0) scale(1); }
+}
+@keyframes block-blaster-confetti {
+  0% { opacity: 0; transform: rotate(var(--angle)) translateY(-0.5rem) scale(0.4); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateY(-12rem) rotate(240deg) scale(1); }
+}
 @keyframes block-blaster-sparks {
   0% { opacity: 1; transform: scale(1); filter: brightness(1); }
   45% { opacity: 1; transform: scale(1.16); filter: brightness(2); }
@@ -8644,16 +8754,20 @@ a.entry-title .icon:last-child {
   .block-blaster-piece-gap {
     width: clamp(0.68rem, 4.6vw, 1.05rem);
   }
-  .block-blaster-keyboard {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .block-blaster-cell.preview,
   .block-blaster-cell.blasting,
   .block-blaster-cell.blasting::after,
-  .block-blaster-combo {
+  .block-blaster-cell.landing,
+  .block-blaster-stat-pop,
+  .block-blaster-points-burst,
+  .block-blaster-clear-picture,
+  .block-blaster-board-confetti i {
     animation: none;
+  }
+  .block-blaster-drag-ghost {
+    transition: none;
   }
 }
 

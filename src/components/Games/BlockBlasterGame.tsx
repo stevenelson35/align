@@ -62,6 +62,31 @@ function blockStyle(color: number, level: number, theme: BlockBlasterTheme): CSS
   return { '--block-color': colors[color % colors.length] } as CSSProperties
 }
 
+function catIcon(index: number): string {
+  return ['🐱', '🐾', '😺', '😸'][Math.abs(index) % 4]
+}
+
+function playBlockSound(lines: number, boardClear: boolean) {
+  const AudioContextClass = window.AudioContext
+  if (!AudioContextClass) return
+  const context = new AudioContextClass()
+  const notes = boardClear ? [392, 523.25, 659.25, 783.99] : lines ? [523.25, 659.25, 783.99] : [392, 493.88]
+  notes.forEach((frequency, index) => {
+    const oscillator = context.createOscillator()
+    const gain = context.createGain()
+    oscillator.type = boardClear ? 'triangle' : 'sine'
+    oscillator.frequency.value = frequency
+    gain.gain.setValueAtTime(0.0001, context.currentTime + index * 0.055)
+    gain.gain.exponentialRampToValueAtTime(0.08, context.currentTime + index * 0.055 + 0.012)
+    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + index * 0.055 + 0.18)
+    oscillator.connect(gain)
+    gain.connect(context.destination)
+    oscillator.start(context.currentTime + index * 0.055)
+    oscillator.stop(context.currentTime + index * 0.055 + 0.2)
+  })
+  window.setTimeout(() => void context.close(), 700)
+}
+
 function PieceDrawing({ piece, level, disabled = false }: { piece: BlockBlasterPiece; level: number; disabled?: boolean }) {
   const { width, height } = pieceSize(piece)
   const occupied = new Set(piece.cells.map(([x, y]) => y * width + x))
@@ -91,10 +116,15 @@ export function BlockBlasterGame() {
   const recorded = useRef(false)
   const [scoreSaveError, setScoreSaveError] = useState<string | null>(null)
   const [blastCells, setBlastCells] = useState<number[]>([])
+  const [dropCells, setDropCells] = useState<number[]>([])
+  const [scoreBurst, setScoreBurst] = useState<{ id: number; points: number; lines: number; boardClear: boolean } | null>(null)
+  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('align-block-blaster-sound') === 'on')
   const gameRef = useRef<HTMLElement>(null)
   const boardRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{ index: number; x: number; y: number; moved: boolean } | null>(null)
   const blastTimer = useRef<number | null>(null)
+  const effectTimer = useRef<number | null>(null)
+  const effectId = useRef(0)
 
   const selectedPiece = selected === null ? null : game.tray[selected]
   const preview = useMemo(
@@ -105,6 +135,7 @@ export function BlockBlasterGame() {
 
   useEffect(() => () => {
     if (blastTimer.current) window.clearTimeout(blastTimer.current)
+    if (effectTimer.current) window.clearTimeout(effectTimer.current)
   }, [])
 
   useEffect(() => {
@@ -179,6 +210,16 @@ export function BlockBlasterGame() {
       if (next.lastMove.boardClear) celebrate({ done: 1, total: 1, message: `Level ${next.level} · Board cleared!` })
       else if (next.lastMove.lines >= 2) celebrate({ done: 1, total: 1, small: { run: next.lastMove.lines }, message: `${next.lastMove.lines} lines!` })
     } else setBlastCells([])
+    const points = next.lastMove?.points ?? 0
+    setDropCells(next.lastMove?.placedCells ?? [])
+    effectId.current += 1
+    setScoreBurst({ id: effectId.current, points, lines: next.lastMove?.lines ?? 0, boardClear: next.lastMove?.boardClear ?? false })
+    if (soundEnabled) playBlockSound(next.lastMove?.lines ?? 0, next.lastMove?.boardClear ?? false)
+    if (effectTimer.current) window.clearTimeout(effectTimer.current)
+    effectTimer.current = window.setTimeout(() => {
+      setDropCells([])
+      setScoreBurst(null)
+    }, next.lastMove?.boardClear ? 1800 : 1100)
     save(next)
     return true
   }
@@ -219,7 +260,7 @@ export function BlockBlasterGame() {
     const drag = dragRef.current
     if (drag?.moved) {
       const next = pointerPosition(event)
-      if (next) commit(drag.index, next)
+      if (!next || !commit(drag.index, next)) setSelected(null)
     }
     dragRef.current = null
   }
@@ -259,6 +300,26 @@ export function BlockBlasterGame() {
     }).catch((err) => setScoreSaveError(err instanceof Error ? err.message : String(err)))
   }
 
+  function changeTheme() {
+    const nextTheme: BlockBlasterTheme = game.theme === 'cats' ? 'classic' : 'cats'
+    const next: BlockBlasterGame = {
+      ...game,
+      theme: nextTheme,
+      board: game.board.map((cell, index) => cell ? { ...cell, icon: nextTheme === 'cats' ? catIcon(index) : undefined } : null),
+      tray: game.tray.map((piece, index) => piece ? { ...piece, icon: nextTheme === 'cats' ? catIcon(index + game.level) : undefined } : null),
+    }
+    setTheme(nextTheme)
+    setGame(next)
+    save(next)
+  }
+
+  function toggleSound() {
+    const next = !soundEnabled
+    setSoundEnabled(next)
+    localStorage.setItem('align-block-blaster-sound', next ? 'on' : 'off')
+    if (next) playBlockSound(0, false)
+  }
+
   const previewCells = new Set(preview.valid ? preview.cells : [])
   const clearingPreview = new Set(preview.valid ? preview.clears : [])
   const lastMove = game.lastMove
@@ -295,23 +356,20 @@ export function BlockBlasterGame() {
         </>
       ) : (
         <article className="card block-blaster-play" data-theme={game.theme} data-level={game.level}>
-          <div className="block-blaster-stats">
-            <span><small>Level</small><strong>{game.level}</strong></span>
-            <span><small>Score</small><strong>{game.score.toLocaleString()}</strong></span>
-            <span><small>Lines</small><strong>{game.linesCleared}</strong></span>
-            <span><small>Best combo</small><strong>{game.bestCombo || '—'}</strong></span>
+          <div className="block-blaster-toolbar">
+            <button type="button" className="secondary small" onClick={changeTheme} aria-label={`Change theme; current theme is ${game.theme === 'cats' ? 'Cat blocks' : 'Classic glow'}`}>
+              {game.theme === 'cats' ? '🐱 Cat' : '✦ Glow'}
+            </button>
+            <button type="button" className="secondary small" onClick={toggleSound} aria-pressed={soundEnabled} aria-label={`Sound ${soundEnabled ? 'on' : 'off'}`}>
+              {soundEnabled ? '♪ Sound on' : '♪ Sound off'}
+            </button>
           </div>
-
-          {lastMove?.lines ? (
-            <p className="block-blaster-combo" aria-live="polite">
-              +{lastMove.points} · {lastMove.lines > 1 ? `${lastMove.lines} lines` : 'Line cleared'}{lastMove.combo > 1 ? ` · Combo ${lastMove.combo}` : ''}
-              {lastMove.boardClear ? ' · Board clear!' : ''}
-            </p>
-          ) : (
-            <p className="block-blaster-instruction" aria-live="polite">
-              {selectedPiece ? `${selectedPiece.name}: preview it, then Drop` : 'Choose any piece below, then move it over the board'}
-            </p>
-          )}
+          <div className="block-blaster-stats">
+            <span><small>Level</small><strong key={`level-${game.level}`} className="block-blaster-stat-pop">{game.level}</strong></span>
+            <span><small>Score</small><strong key={`score-${game.score}`} className="block-blaster-stat-pop block-blaster-score-stat">{game.score.toLocaleString()}</strong></span>
+            <span><small>Lines</small><strong key={`lines-${game.linesCleared}`} className="block-blaster-stat-pop">{game.linesCleared}</strong></span>
+            <span><small>Best combo</small><strong key={`combo-${game.bestCombo}`} className="block-blaster-stat-pop">{game.bestCombo || '—'}</strong></span>
+          </div>
 
           <div
             className="block-blaster-board"
@@ -328,6 +386,7 @@ export function BlockBlasterGame() {
                 isPreview ? 'preview' : '',
                 clearingPreview.has(index) ? 'will-clear' : '',
                 blastCells.includes(index) ? 'blasting' : '',
+                dropCells.includes(index) ? 'landing' : '',
                 selectedPiece && !preview.valid ? 'invalid-preview' : '',
               ].filter(Boolean).join(' ')
               return (
@@ -340,7 +399,7 @@ export function BlockBlasterGame() {
                   onClick={() => {
                     if (!selectedPiece) return
                     const size = pieceSize(selectedPiece)
-                    setPosition({
+                    commit(selected, {
                       row: Math.min(BLOCK_BLASTER_SIZE - size.height, Math.floor(index / 8)),
                       col: Math.min(BLOCK_BLASTER_SIZE - size.width, index % 8),
                     })
@@ -350,11 +409,46 @@ export function BlockBlasterGame() {
                 </button>
               )
             })}
+            {selectedPiece && (
+              <div
+                className={`block-blaster-drag-ghost${preview.valid ? ' valid' : ' invalid'}`}
+                style={{
+                  left: `${position.col * 12.5}%`,
+                  top: `${position.row * 12.5}%`,
+                  width: `${pieceSize(selectedPiece).width * 12.5}%`,
+                  height: `${pieceSize(selectedPiece).height * 12.5}%`,
+                  gridTemplateColumns: `repeat(${pieceSize(selectedPiece).width}, 1fr)`,
+                  gridTemplateRows: `repeat(${pieceSize(selectedPiece).height}, 1fr)`,
+                }}
+                aria-hidden="true"
+              >
+                {Array.from({ length: pieceSize(selectedPiece).width * pieceSize(selectedPiece).height }, (_, index) => {
+                  const width = pieceSize(selectedPiece).width
+                  const x = index % width
+                  const y = Math.floor(index / width)
+                  const occupied = selectedPiece.cells.some(([px, py]) => px === x && py === y)
+                  return <span key={index} className={occupied ? 'block-blaster-ghost-block' : ''} style={occupied ? blockStyle(selectedPiece.color, game.level, game.theme) : undefined}>{occupied ? selectedPiece.icon : ''}</span>
+                })}
+              </div>
+            )}
+            {scoreBurst && (
+              <div key={scoreBurst.id} className={`block-blaster-points-burst${scoreBurst.lines ? ' with-lines' : ''}${scoreBurst.boardClear ? ' board-clear' : ''}`} aria-live="polite">
+                {scoreBurst.boardClear && <span className="block-blaster-clear-picture">{game.theme === 'cats' ? '🐱' : '✦'}</span>}
+                <strong>+{scoreBurst.points}</strong>
+                {scoreBurst.lines > 0 && <span>{scoreBurst.lines > 1 ? `${scoreBurst.lines} lines` : 'Line clear'}{lastMove && lastMove.combo > 1 ? ` · Combo ${lastMove.combo}` : ''}</span>}
+                {scoreBurst.boardClear && <span>Board clear!</span>}
+              </div>
+            )}
+            {scoreBurst?.boardClear && (
+              <div className="block-blaster-board-confetti" aria-hidden="true">
+                {Array.from({ length: 16 }, (_, index) => <i key={index} style={{ '--i': index } as CSSProperties} />)}
+              </div>
+            )}
           </div>
 
           <div className="block-blaster-tray-label">
             <strong>Choose a piece</strong>
-            <span className="muted small">Drag it, or tap a piece and a board square</span>
+            <span className="muted small">Drag to place · tap a piece, then the board also works</span>
           </div>
           <div className="block-blaster-tray" role="group" aria-label="Available pieces">
             {game.tray.map((piece, index) => {
@@ -379,14 +473,7 @@ export function BlockBlasterGame() {
             })}
           </div>
 
-          <div className="block-blaster-controls">
-            <button type="button" className="secondary" disabled={!selectedPiece} onClick={() => movePreview(0, -1)} aria-label="Move preview left">←</button>
-            <button type="button" className="secondary" disabled={!selectedPiece} onClick={() => movePreview(-1, 0)} aria-label="Move preview up">↑</button>
-            <button type="button" disabled={!selectedPiece || !preview.valid} onClick={() => commit()}>Drop</button>
-            <button type="button" className="secondary" disabled={!selectedPiece} onClick={() => movePreview(1, 0)} aria-label="Move preview down">↓</button>
-            <button type="button" className="secondary" disabled={!selectedPiece} onClick={() => movePreview(0, 1)} aria-label="Move preview right">→</button>
-          </div>
-          <p className="muted small block-blaster-keyboard">Keyboard: 1–3 choose · arrows move · Enter/Space drops · Esc changes your mind</p>
+          <p className="sr-only">Keyboard: 1–3 choose, arrow keys move, Enter or Space places, and Escape cancels.</p>
 
           <div className="block-blaster-actions">
             {game.gameOver ? (

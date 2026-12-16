@@ -16,6 +16,7 @@ export interface BlockBlasterPiece {
 
 export interface BlockBlasterMove {
   piece: number
+  placedCells?: number[]
   cells: number[]
   lines: number
   points: number
@@ -279,7 +280,7 @@ export function placeBlockPiece(
     bestCombo: Math.max(game.bestCombo, combo),
     emptyMovesInCombo: lines ? 0 : game.emptyMovesInCombo + 1,
     gameOver: false,
-    lastMove: { piece: trayIndex, cells: clearCells, lines, points, combo, boardClear },
+    lastMove: { piece: trayIndex, placedCells: preview.cells, cells: clearCells, lines, points, combo, boardClear },
   }
   if (tray.every((candidate) => !candidate)) next = dealTray(next, random)
   else next = { ...next, gameOver: !remainingMoves(next) }
