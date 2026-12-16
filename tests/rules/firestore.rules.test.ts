@@ -757,6 +757,7 @@ describe('games', () => {
   it('records point-game high scores and keeps the larger score', async () => {
     const tetris = doc(db('steve'), 'gameHighScores/steve_tetris')
     const flowerz = doc(db('steve'), 'gameHighScores/steve_flowerz')
+    const blockBlaster = doc(db('steve'), 'gameHighScores/steve_block-blaster')
     await assertSucceeds(setDoc(tetris, {
       uid: 'steve', gameId: 'tetris', best: { moves: 1200 }, plays: 1, updatedAt: new Date(),
     }))
@@ -771,6 +772,15 @@ describe('games', () => {
     }))
     await assertFails(setDoc(doc(db('wife'), 'gameHighScores/steve_flowerz'), {
       uid: 'steve', gameId: 'flowerz', best: { moves: 500 }, plays: 1, updatedAt: new Date(),
+    }))
+    await assertSucceeds(setDoc(blockBlaster, {
+      uid: 'steve', gameId: 'block-blaster', best: { moves: 2450 }, plays: 1, updatedAt: new Date(),
+    }))
+    await assertSucceeds(updateDoc(blockBlaster, {
+      best: { moves: 2700 }, plays: 2, updatedAt: new Date(),
+    }))
+    await assertFails(updateDoc(blockBlaster, {
+      best: { moves: 2200 }, plays: 3, updatedAt: new Date(),
     }))
     const legacy = doc(db('steve'), 'gameHighScores/steve_pipes')
     await env.withSecurityRulesDisabled(async (ctx) => {

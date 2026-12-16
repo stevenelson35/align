@@ -99,6 +99,12 @@ export const GAMES = [
     description: 'Drop and rotate blocks to clear lines. Each level increases in speed. How high can you score?',
     scoreOrder: ['moves'],
   },
+  {
+    id: 'block-blaster',
+    name: 'Block Blaster',
+    description: 'Place three free-moving pieces on an 8 × 8 board. Clear rows and columns, build combos, and unlock glowing level themes.',
+    scoreOrder: ['moves'],
+  },
 ] as const satisfies readonly GameDefinition[]
 
 export type GameId = (typeof GAMES)[number]['id']
@@ -110,7 +116,7 @@ export const gameById = (id: string) => GAMES.find((game) => game.id === id)
 export function compareGameResults(gameId: GameId, a: GameResult, b: GameResult): number {
   const game = gameById(gameId)
   if (!game) throw new Error(`Unknown game: ${gameId}`)
-  const direction = gameId === 'tetris' || gameId === 'flowerz' || gameId === 'pipes' ? -1 : 1
+  const direction = gameId === 'tetris' || gameId === 'flowerz' || gameId === 'pipes' || gameId === 'block-blaster' ? -1 : 1
   for (const metric of game.scoreOrder) {
     // No hints recorded = none taken.
     const missing = metric === 'hints' ? 0 : Number.POSITIVE_INFINITY

@@ -292,12 +292,12 @@ export async function recordHighScore(uid: string, gameId: GameId, result: GameR
     const oldBest = data
       ? (data.best as GameResult | undefined) ?? { moves: data.bestMoves as number, ms: data.bestMs as number }
       : undefined
-    const submitted = gameId === 'tetris' || gameId === 'flowerz' || gameId === 'pipes'
+    const submitted = gameId === 'tetris' || gameId === 'flowerz' || gameId === 'pipes' || gameId === 'block-blaster'
       ? { moves: result.moves ?? 0 }
       : result
     const isBest = !oldBest || compareGameResults(gameId, submitted, oldBest) < 0
     const winning = isBest ? submitted : oldBest!
-    const best = gameId === 'tetris' || gameId === 'flowerz' || gameId === 'pipes'
+    const best = gameId === 'tetris' || gameId === 'flowerz' || gameId === 'pipes' || gameId === 'block-blaster'
       ? { moves: winning.moves ?? 0 }
       : winning
     transaction.set(

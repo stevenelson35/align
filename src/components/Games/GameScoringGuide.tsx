@@ -1,9 +1,10 @@
 import { useId, useRef } from 'react'
 
-export function GameScoringGuide({ game }: { game: 'tetris' | 'flowerz' }) {
+export function GameScoringGuide({ game }: { game: 'tetris' | 'flowerz' | 'block-blaster' }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const tetris = game === 'tetris'
+  const blockBlaster = game === 'block-blaster'
 
   return (
     <>
@@ -12,13 +13,24 @@ export function GameScoringGuide({ game }: { game: 'tetris' | 'flowerz' }) {
       </button>
       <dialog ref={dialog} className="game-scoring-guide" aria-labelledby={titleId}>
         <button type="button" className="game-scoring-close" aria-label="Close scoring guide" onClick={() => dialog.current?.close()}>×</button>
-        <h2 id={titleId}>{tetris ? 'Tetris scoring' : 'Flowerz scoring'}</h2>
-        <div className={`scoring-example ${tetris ? 'scoring-example-tetris' : 'scoring-example-flowerz'}`} aria-hidden="true">
-          {tetris
+        <h2 id={titleId}>{tetris ? 'Tetris scoring' : blockBlaster ? 'Block Blaster scoring' : 'Flowerz scoring'}</h2>
+        <div className={`scoring-example ${blockBlaster ? 'scoring-example-block-blaster' : tetris ? 'scoring-example-tetris' : 'scoring-example-flowerz'}`} aria-hidden="true">
+          {tetris || blockBlaster
             ? Array.from({ length: 12 }, (_, i) => <span key={i} />)
             : ['blue', 'blue', 'blue'].map((color, i) => <span key={i} className={color}>✿</span>)}
         </div>
-        {tetris ? (
+        {blockBlaster ? (
+          <>
+            <p>Every block placed is worth 1 point. Clearing several rows or columns in one move earns a big bonus.</p>
+            <dl className="scoring-points">
+              <div><dt>1 line</dt><dd>10</dd></div>
+              <div><dt>2 lines</dt><dd>40</dd></div>
+              <div><dt>3 lines</dt><dd>90</dd></div>
+              <div><dt>4+ lines</dt><dd>10 × lines²</dd></div>
+            </dl>
+            <p><strong>Combos:</strong> a line-clear move after another clear multiplies line points by 2, 3, 4… up to 8. You may make two no-clear placements between clears. Emptying the whole board adds 300 points and advances to a new level palette.</p>
+          </>
+        ) : tetris ? (
           <>
             <p>Clear lines to score. Every line-clear award is multiplied by your current level.</p>
             <dl className="scoring-points">

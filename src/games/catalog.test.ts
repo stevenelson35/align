@@ -20,5 +20,6 @@ describe('game result contracts', () => {
   it('ranks point-scoring games by the higher score', () => {
     expect(compareGameResults('tetris', { moves: 1200 }, { moves: 900 })).toBeLessThan(0)
     expect(compareGameResults('flowerz', { moves: 900 }, { moves: 1200 })).toBeGreaterThan(0)
+    expect(compareGameResults('block-blaster', { moves: 2500 }, { moves: 1800 })).toBeLessThan(0)
   })
 })

@@ -19,7 +19,7 @@ export function HighScoreLeaderboard({ gameId, gameName }: { gameId: GameId; gam
   }
 
   const formatScore = (score: GameScore) => {
-    if (gameId === 'tetris' || gameId === 'flowerz') {
+    if (gameId === 'tetris' || gameId === 'flowerz' || gameId === 'block-blaster') {
       return score.best.moves?.toLocaleString() ?? '0'
     }
     if (gameId === 'pipes') {

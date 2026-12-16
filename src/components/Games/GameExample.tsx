@@ -170,7 +170,49 @@ function Wordle() {
   )
 }
 
-const EXAMPLES: Record<string, () => React.JSX.Element> = { trail: Trail, balance: Balance, stars: Stars, blocks: Blocks, combine: SumUp, 'lights-out': LightsOut, wordle: Wordle }
+function BlockBlaster() {
+  const filled: [number, number, string][] = [
+    [0, 0, '#36bffa'], [1, 0, '#36bffa'], [2, 0, '#36bffa'],
+    [5, 0, '#f59e0b'], [5, 1, '#f59e0b'], [6, 1, '#f59e0b'], [7, 1, '#f59e0b'],
+    [0, 3, '#10b981'], [1, 3, '#10b981'], [0, 4, '#10b981'], [1, 4, '#10b981'],
+    [4, 4, '#8b5cf6'], [5, 5, '#8b5cf6'], [6, 6, '#8b5cf6'],
+    [2, 6, '#f43f5e'], [3, 6, '#f43f5e'], [2, 7, '#f43f5e'], [3, 7, '#f43f5e'],
+  ]
+  return (
+    <svg viewBox="0 0 8 9.6">
+      <rect width={8} height={8} rx={0.25} fill="#202632" />
+      {Array.from({ length: 64 }, (_, i) => (
+        <rect key={i} x={(i % 8) + 0.06} y={Math.floor(i / 8) + 0.06} width={0.88} height={0.88} rx={0.12} fill="#f7f8fa" />
+      ))}
+      {filled.map(([x, y, color]) => (
+        <g key={`${x}-${y}`}>
+          <rect x={x + 0.06} y={y + 0.06} width={0.88} height={0.88} rx={0.14} fill={color} />
+          <path d={`M${x + 0.18} ${y + 0.24}H${x + 0.64}`} stroke="#fff" strokeOpacity={0.45} strokeWidth={0.08} strokeLinecap="round" />
+        </g>
+      ))}
+      <path d="M4 1.5l.18.36.4.06-.29.28.07.4-.36-.19-.36.19.07-.4-.29-.28.4-.06z" fill="#fff9" />
+      <g transform="translate(0.35 8.42)">
+        <rect width={2.1} height={0.85} rx={0.16} fill="#293140" />
+        <rect x={0.18} y={0.17} width={0.5} height={0.5} rx={0.09} fill="#f59e0b" />
+        <rect x={0.72} y={0.17} width={0.5} height={0.5} rx={0.09} fill="#f59e0b" />
+        <rect x={1.26} y={0.17} width={0.5} height={0.5} rx={0.09} fill="#f59e0b" />
+      </g>
+      <g transform="translate(2.95 8.42)">
+        <rect width={2.1} height={0.85} rx={0.16} fill="#293140" />
+        <rect x={0.72} y={0.12} width={0.5} height={0.5} rx={0.09} fill="#10b981" />
+        <rect x={0.72} y={0.65} width={0.5} height={0.2} rx={0.07} fill="#10b981" />
+      </g>
+      <g transform="translate(5.55 8.42)">
+        <rect width={2.1} height={0.85} rx={0.16} fill="#293140" />
+        <rect x={0.28} y={0.17} width={0.5} height={0.5} rx={0.09} fill="#8b5cf6" />
+        <rect x={0.82} y={0.17} width={0.5} height={0.5} rx={0.09} fill="#8b5cf6" />
+        <rect x={0.82} y={0.71} width={0.5} height={0.14} rx={0.05} fill="#8b5cf6" />
+      </g>
+    </svg>
+  )
+}
+
+const EXAMPLES: Record<string, () => React.JSX.Element> = { trail: Trail, balance: Balance, stars: Stars, blocks: Blocks, combine: SumUp, 'lights-out': LightsOut, wordle: Wordle, 'block-blaster': BlockBlaster }
 
 /** The example for a game, or null if it has none (Wordle, Lights Out and the others draw their own). */
 export function GameExample({ id, className = '' }: { id: string; className?: string }) {

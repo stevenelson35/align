@@ -28,6 +28,7 @@ import { dailyFinishedHere, markDailyFinished, readDailyStart, saveDailyStart } 
 import { TetrisGame } from './TetrisGame'
 import { LightsOutGuide } from './LightsOutGuide'
 import { DailyLeaderboard } from './DailyLeaderboard'
+import { BlockBlasterGame } from './BlockBlasterGame'
 
 const seconds = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`
 export function GamesView({ challengeId, gameId, day, daily = false }: { challengeId?: string; gameId?: string; day?: string; /** Playing through today's daily games: the bar, and no challenges. */ daily?: boolean }) {
@@ -262,6 +263,7 @@ export function GamesView({ challengeId, gameId, day, daily = false }: { challen
   if (selectedGame === 'flowerz') return <FlowerzGame />
   if (selectedGame === 'glider') return <GliderGame />
   if (selectedGame === 'tetris') return <TetrisGame />
+  if (selectedGame === 'block-blaster') return <BlockBlasterGame />
   if (daily && !selectedGame && !challengeId) return <DailyLeaderboard />
   // Today's daily games: the bar to step through them (not on a challenge).
   const dailyBar = daily && !challengeId && selectedGame && isDailyGame(selectedGame) ? <DailyBar current={selectedGame} /> : null

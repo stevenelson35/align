@@ -850,7 +850,7 @@ service cloud.firestore {
     }
 
     function validGameHighScore(d) {
-      return d.uid == request.auth.uid && d.gameId in ['lights-out', 'tower-of-hanoi', 'sliding-tiles', 'trail', 'balance', 'stars', 'blocks', 'combine', 'tetris', 'flowerz', 'pipes']
+      return d.uid == request.auth.uid && d.gameId in ['lights-out', 'tower-of-hanoi', 'sliding-tiles', 'trail', 'balance', 'stars', 'blocks', 'combine', 'tetris', 'flowerz', 'pipes', 'block-blaster']
         && d.plays is int && d.plays > 0 && d.plays <= 1000000
         && d.updatedAt is timestamp
         && d.keys().hasOnly(['uid', 'gameId', 'best', 'plays', 'updatedAt'])
@@ -883,7 +883,7 @@ service cloud.firestore {
     }
 
     function pointGame(gameId) {
-      return gameId in ['tetris', 'flowerz', 'pipes'];
+      return gameId in ['tetris', 'flowerz', 'pipes', 'block-blaster'];
     }
 
     function scoreResult(score) {

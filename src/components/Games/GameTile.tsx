@@ -69,6 +69,10 @@ export function GameTile({
               return <span key={i} className={isBlock ? 'tetris-block' : ''} />
             })}
           </span>
+        ) : id === 'block-blaster' ? (
+          <span className="game-mini-picture game-mini-example game-mini-block-blaster">
+            <GameExample id="block-blaster" />
+          </span>
         ) : (
           <span className={`game-mini-picture game-mini-${id}`} role="img" aria-label={`${name} preview`}>
             {Array.from({ length: 25 }, (_, i) => <span key={i} className={((i * 7 + 3) % 5 < 2) ? 'lit' : ''} />)}

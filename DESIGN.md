@@ -688,6 +688,23 @@ firestore.rules, firestore.indexes.json
 
 ## 13. Status & Handoff
 
+### Block Blaster (2026-12-15)
+- Block Blaster is an 8 × 8 no-gravity placement game in Games. The tray shows three independent pieces, selectable
+  in any order and replaced only after all three are placed. Drag, tap-preview/drop and keyboard controls all work;
+  pieces cannot rotate, and rare disconnected diagonal pieces can fill matching gaps.
+- Placing blocks scores one point each. Simultaneous full rows/columns clear without shifting other blocks and score
+  10 × lines², combos keep through two empty moves, and clearing the whole board adds 300 points and advances the
+  level. Levels cycle through glowing palettes; the optional Cat theme adds cat faces and paw blocks.
+- Games save after every move on the current device. A saved game resumes from the start card, and game over records
+  the family's all-time high-score leaderboard. The start card includes an example board, theme picker, scoring help
+  and leaderboard.
+- Firestore rules and their tests now accept `block-blaster` as a point game in `gameHighScores`. **Deploy rules
+  before the web app.**
+- Verified 463 unit tests (excluding the existing Flowerz test that loops), the targeted Block Blaster rules case,
+  lint (only pre-existing warnings), production build, and a phone-width browser pass through theme selection,
+  preview and Drop. The full rules command's pre-existing setup hooks intermittently exceeded their timeout while
+  sharing the emulator in this environment; the new point-game rule assertion passed on its own.
+
 ### Daily games and flashcard map (2026-12-15)
 - Today's games icon opens a combined leaderboard, ranking completed daily games first and combined time second.
   Wordle give-ups count; Sum Up counts once using the fastest completed size. The leaderboard links directly to
