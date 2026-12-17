@@ -28,7 +28,8 @@ const PALETTES = [
   ['#22c55e', '#14b8a6', '#06b6d4', '#3b82f6', '#8b5cf6'],
   ['#fb7185', '#f472b6', '#c084fc', '#818cf8', '#38bdf8'],
 ]
-const CAT_PALETTE = ['#f0b87b', '#d99a69', '#b87c5b', '#d9b99b', '#9b7b69']
+const CAT_PALETTE = ['#ff8a65', '#f6c344', '#62c6a5', '#66a6ff', '#d77cf2', '#ff6fae']
+const CAT_ICONS = ['🐱', '🐾', '😺', '😸', '😻', '🐈', '🐈‍⬛', '🐠', '🧶']
 
 function readSavedGame(): BlockBlasterGame | null {
   const raw = localStorage.getItem(SAVE_KEY)
@@ -63,7 +64,7 @@ function blockStyle(color: number, level: number, theme: BlockBlasterTheme): CSS
 }
 
 function catIcon(index: number): string {
-  return ['🐱', '🐾', '😺', '😸'][Math.abs(index) % 4]
+  return CAT_ICONS[Math.abs(index) % CAT_ICONS.length]
 }
 
 function playBlockSound(lines: number, boardClear: boolean) {
@@ -87,20 +88,30 @@ function playBlockSound(lines: number, boardClear: boolean) {
   window.setTimeout(() => void context.close(), 700)
 }
 
-function PieceDrawing({ piece, level, disabled = false }: { piece: BlockBlasterPiece; level: number; disabled?: boolean }) {
+function PieceDrawing({ piece, level, disabled = false, drag = false }: {
+  piece: BlockBlasterPiece
+  level: number
+  disabled?: boolean
+  drag?: boolean
+}) {
   const { width, height } = pieceSize(piece)
   const occupied = new Set(piece.cells.map(([x, y]) => y * width + x))
   return (
-    <span className={`block-blaster-piece-shape${disabled ? ' unavailable' : ''}`} style={{ gridTemplateColumns: `repeat(${width}, 1fr)` }}>
+    <span
+      className={`block-blaster-piece-shape${piece.icon ? ' cat-piece' : ''}${disabled ? ' unavailable' : ''}${drag ? ' drag-piece' : ''}`}
+      style={{
+        gridTemplateColumns: `repeat(${width}, 1fr)`,
+        gridTemplateRows: `repeat(${height}, 1fr)`,
+      }}
+    >
       {Array.from({ length: width * height }, (_, index) => (
         <span
           key={index}
           className={occupied.has(index) ? `block-blaster-piece-block${piece.diagonal ? ' diagonal' : ''}` : 'block-blaster-piece-gap'}
           style={occupied.has(index) ? blockStyle(piece.color, level, piece.icon ? 'cats' : 'classic') : undefined}
-        >
-          {occupied.has(index) && piece.icon}
-        </span>
+        />
       ))}
+      {piece.icon && <span className="block-blaster-piece-picture">{piece.icon}</span>}
     </span>
   )
 }
@@ -118,7 +129,7 @@ export function BlockBlasterGame() {
   const [blastCells, setBlastCells] = useState<number[]>([])
   const [dropCells, setDropCells] = useState<number[]>([])
   const [scoreBurst, setScoreBurst] = useState<{ id: number; points: number; lines: number; boardClear: boolean } | null>(null)
-  const [dragPoint, setDragPoint] = useState<{ x: number; y: number; overBoard: boolean } | null>(null)
+  const [dragPoint, setDragPoint] = useState<{ x: number; y: number; overBoard: boolean; cell: number } | null>(null)
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('align-block-blaster-sound') === 'on')
   const gameRef = useRef<HTMLElement>(null)
   const boardRef = useRef<HTMLDivElement>(null)
@@ -129,7 +140,7 @@ export function BlockBlasterGame() {
 
   const selectedPiece = selected === null ? null : game.tray[selected]
   const preview = useMemo(
-    () => selectedPiece ? previewBlockMove(game.board, selectedPiece, position.row, position.col) : { valid: false, cells: [], clears: [] },
+    () => selectedPiece ? previewBlockMove(game.board, selectedPiece, position.row, position.col) : { valid: false, cells: [], clears: [], lines: 0, iconCell: null },
     [game.board, position.col, position.row, selectedPiece],
   )
   const boardStyle = blockStyle((game.level - 1) % 5, game.level, game.theme)
@@ -215,6 +226,7 @@ export function BlockBlasterGame() {
     setDropCells(next.lastMove?.placedCells ?? [])
     effectId.current += 1
     setScoreBurst({ id: effectId.current, points, lines: next.lastMove?.lines ?? 0, boardClear: next.lastMove?.boardClear ?? false })
+    navigator.vibrate?.(next.lastMove?.lines ? [16, 28, 20] : 10)
     if (soundEnabled) playBlockSound(next.lastMove?.lines ?? 0, next.lastMove?.boardClear ?? false)
     if (effectTimer.current) window.clearTimeout(effectTimer.current)
     effectTimer.current = window.setTimeout(() => {
@@ -241,10 +253,22 @@ export function BlockBlasterGame() {
     }
   }
 
+  function dragVisualPoint(event: ReactPointerEvent): { x: number; y: number; overBoard: boolean; cell: number } {
+    const board = boardRef.current?.getBoundingClientRect()
+    const cell = (board?.width ?? 320) / BLOCK_BLASTER_SIZE
+    const lift = event.pointerType === 'touch' ? cell * 1.2 : 0
+    return {
+      x: event.clientX,
+      y: event.clientY - lift,
+      overBoard: !!pointerPosition(event),
+      cell,
+    }
+  }
+
   function trayPointerDown(index: number, event: ReactPointerEvent<HTMLButtonElement>) {
     if (!game.tray[index] || game.gameOver) return
     setSelected(index)
-    setDragPoint({ x: event.clientX, y: event.clientY, overBoard: false })
+    setDragPoint(dragVisualPoint(event))
     dragRef.current = { index, x: event.clientX, y: event.clientY, moved: false }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
@@ -255,7 +279,7 @@ export function BlockBlasterGame() {
     if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 5) drag.moved = true
     if (!drag.moved) return
     const next = pointerPosition(event)
-    setDragPoint({ x: event.clientX, y: event.clientY, overBoard: !!next })
+    setDragPoint(dragVisualPoint(event))
     if (next) setPosition(next)
   }
 
@@ -306,10 +330,17 @@ export function BlockBlasterGame() {
 
   function changeTheme() {
     const nextTheme: BlockBlasterTheme = game.theme === 'cats' ? 'classic' : 'cats'
+    const catPieces = new Set<string>()
     const next: BlockBlasterGame = {
       ...game,
       theme: nextTheme,
-      board: game.board.map((cell, index) => cell ? { ...cell, icon: nextTheme === 'cats' ? catIcon(index) : undefined } : null),
+      board: game.board.map((cell, index) => {
+        if (!cell) return null
+        const pieceKey = cell.pieceId ?? `legacy-${index}`
+        const showIcon = nextTheme === 'cats' && !catPieces.has(pieceKey)
+        if (showIcon) catPieces.add(pieceKey)
+        return { ...cell, icon: showIcon ? catIcon(index + game.level) : undefined }
+      }),
       tray: game.tray.map((piece, index) => piece ? { ...piece, icon: nextTheme === 'cats' ? catIcon(index + game.level) : undefined } : null),
     }
     setTheme(nextTheme)
@@ -324,8 +355,9 @@ export function BlockBlasterGame() {
     if (next) playBlockSound(0, false)
   }
 
-  const previewCells = new Set(preview.valid ? preview.cells : [])
-  const clearingPreview = new Set(preview.valid ? preview.clears : [])
+  const showPlacementPreview = !dragPoint || dragPoint.overBoard
+  const previewCells = new Set(showPlacementPreview && preview.valid ? preview.cells : [])
+  const clearingPreview = new Set(showPlacementPreview && preview.valid ? preview.clears : [])
   const lastMove = game.lastMove
 
   return (
@@ -376,7 +408,7 @@ export function BlockBlasterGame() {
           </div>
 
           <div
-            className="block-blaster-board"
+            className={`block-blaster-board${blastCells.length ? ' clearing' : ''}`}
             ref={boardRef}
             role="group"
             aria-label="Block Blaster 8 by 8 board"
@@ -409,30 +441,13 @@ export function BlockBlasterGame() {
                     })
                   }}
                 >
-                  {cell?.icon || (isPreview ? selectedPiece?.icon : '')}
+                  {cell?.icon || (isPreview && preview.iconCell === index ? selectedPiece?.icon : '')}
                 </button>
               )
             })}
-            {selectedPiece && dragPoint?.overBoard && (
-              <div
-                className={`block-blaster-drag-ghost${preview.valid ? ' valid' : ' invalid'}`}
-                style={{
-                  left: `${position.col * 12.5}%`,
-                  top: `${position.row * 12.5}%`,
-                  width: `${pieceSize(selectedPiece).width * 12.5}%`,
-                  height: `${pieceSize(selectedPiece).height * 12.5}%`,
-                  gridTemplateColumns: `repeat(${pieceSize(selectedPiece).width}, 1fr)`,
-                  gridTemplateRows: `repeat(${pieceSize(selectedPiece).height}, 1fr)`,
-                }}
-                aria-hidden="true"
-              >
-                {Array.from({ length: pieceSize(selectedPiece).width * pieceSize(selectedPiece).height }, (_, index) => {
-                  const width = pieceSize(selectedPiece).width
-                  const x = index % width
-                  const y = Math.floor(index / width)
-                  const occupied = selectedPiece.cells.some(([px, py]) => px === x && py === y)
-                  return <span key={index} className={occupied ? 'block-blaster-ghost-block' : ''} style={occupied ? blockStyle(selectedPiece.color, game.level, game.theme) : undefined}>{occupied ? selectedPiece.icon : ''}</span>
-                })}
+            {selectedPiece && dragPoint?.overBoard && preview.lines > 0 && (
+              <div className="block-blaster-match-hint" aria-live="polite">
+                ✦ {preview.lines > 1 ? `${preview.lines} lines` : 'Line'} ready!
               </div>
             )}
             {scoreBurst && (
@@ -450,18 +465,17 @@ export function BlockBlasterGame() {
             )}
           </div>
 
-          {selectedPiece && dragPoint && !dragPoint.overBoard && (
+          {selectedPiece && dragPoint && (
             <div
-              className="block-blaster-floating-ghost"
+              className={`block-blaster-floating-ghost${dragPoint.overBoard && !preview.valid ? ' invalid' : ''}`}
               style={{
                 left: dragPoint.x,
                 top: dragPoint.y,
-                gridTemplateColumns: `repeat(${pieceSize(selectedPiece).width}, 1fr)`,
-                width: `calc(${pieceSize(selectedPiece).width} * clamp(1.5rem, 7vw, 2.5rem))`,
-              }}
+                '--drag-cell': `${dragPoint.cell}px`,
+              } as CSSProperties}
               aria-hidden="true"
             >
-              <PieceDrawing piece={selectedPiece} level={game.level} />
+              <PieceDrawing piece={selectedPiece} level={game.level} drag />
             </div>
           )}
 
@@ -476,7 +490,7 @@ export function BlockBlasterGame() {
                 <button
                   type="button"
                   key={piece?.id ?? `used-${index}`}
-                  className={`block-blaster-tray-piece${selected === index ? ' selected' : ''}`}
+                  className={`block-blaster-tray-piece${selected === index ? ' selected' : ''}${selected === index && dragPoint ? ' drag-source' : ''}`}
                   disabled={!piece}
                   aria-label={piece ? `Piece ${index + 1}: ${piece.name}${available ? '' : ', does not currently fit'}` : `Piece ${index + 1}: placed`}
                   aria-pressed={selected === index}

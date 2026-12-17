@@ -690,21 +690,24 @@ firestore.rules, firestore.indexes.json
 
 ### Block Blaster (2026-12-15)
 - Block Blaster is an 8 × 8 no-gravity placement game in Games. The tray shows three independent pieces, selectable
-  in any order and replaced only after all three are placed. Drag/swipe shows a translucent piece directly over the
-  board, including invalid occupied-space previews; release places it. Tap-then-board and keyboard alternatives
-  remain. Pieces cannot rotate, and rare disconnected diagonal pieces can fill matching gaps.
+  in any order and replaced only after all three are placed. Drag/swipe keeps one translucent piece directly under
+  the finger, gliding continuously from the tray, across the board and outside its limits; a separate snapped preview
+  shows the exact placement, including invalid occupied-space previews. A “Line ready!” hint and sparkling cells show
+  rows/columns that would clear before release. Tap-then-board and keyboard alternatives remain. Pieces cannot
+  rotate, and rare disconnected diagonal pieces can fill matching gaps.
 - Placing blocks scores one point each. Simultaneous full rows/columns clear without shifting other blocks and score
   10 × lines², combos keep through two empty moves, and clearing the whole board adds 300 points and advances the
-  level. Levels cycle through glowing palettes; the optional Cat theme adds cat faces and paw blocks.
+  level. Levels cycle through glowing palettes; the optional Cat theme uses colorful blocks with one large playful
+  picture spanning each piece instead of repeating an icon on every sub-block. Placements give light haptics.
 - Games save after every move on the current device. A saved game resumes from the start card, and game over records
   the family's all-time high-score leaderboard. The start card includes an example board, theme picker, scoring help
   and leaderboard. Placement, points, cleared lines and score statistics animate; board clears get a larger
   celebration. The toolbar changes Glow/Cat themes at any time and toggles locally generated sound effects.
 - Firestore rules and their tests now accept `block-blaster` as a point game in `gameHighScores`. **Deploy rules
   before the web app.**
-- Verified 463 unit tests (excluding the existing Flowerz test that loops), the targeted Block Blaster rules case,
-  lint (only pre-existing warnings), production build, and a phone-width browser pass through theme selection,
-  preview and Drop. The full rules command's pre-existing setup hooks intermittently exceeded their timeout while
+- Verified 465 unit tests (excluding the existing Flowerz test that loops), the targeted Block Blaster rules case,
+  lint (only pre-existing warnings), production build, and a 390 × 800 browser pass through continuous tray/board/
+  outside-board dragging, line-ready glow, Cat picture layout, preview and drop. The full rules command's pre-existing setup hooks intermittently exceeded their timeout while
   sharing the emulator in this environment; the new point-game rule assertion passed on its own.
 
 ### Daily games and flashcard map (2026-12-15)

@@ -44,8 +44,8 @@ describe('Block Blaster', () => {
     game.board[0] = { color: 4 }
     expect(placeBlockPiece(game, 1, 0, 0)).toBe(game)
     const placed = placeBlockPiece(game, 1, 2, 3, () => 0)
-    expect(placed.board[19]).toEqual({ color: 1, icon: undefined })
-    expect(placed.board[20]).toEqual({ color: 1, icon: undefined })
+    expect(placed.board[19]).toEqual({ color: 1, icon: undefined, pieceId: 'pair' })
+    expect(placed.board[20]).toEqual({ color: 1, icon: undefined, pieceId: 'pair' })
     expect(placed.tray[1]).toBeNull()
   })
 
@@ -57,6 +57,7 @@ describe('Block Blaster', () => {
     const preview = previewBlockMove(game.board, game.tray[0]!, 0, 7)
     expect(preview.valid).toBe(true)
     expect(preview.clears).toHaveLength(8)
+    expect(preview.lines).toBe(1)
 
     const next = placeBlockPiece(game, 0, 0, 7, () => 0)
     expect(next.lastMove?.lines).toBe(1)
@@ -74,6 +75,17 @@ describe('Block Blaster', () => {
     game.board[16] = { color: 2 }
     const next = placeBlockPiece(game, 0, 0, 7, () => 0)
     expect(next.lastMove).toMatchObject({ lines: 2, points: 41, combo: 1 })
+  })
+
+  it('keeps one cat picture for the whole placed piece', () => {
+    const game = emptyGame()
+    game.theme = 'cats'
+    game.tray[1] = { ...pair('cat-pair'), icon: '🐱' }
+    const next = placeBlockPiece(game, 1, 2, 3, () => 0)
+    const placed = next.board.filter((cell) => cell?.pieceId === 'cat-pair')
+    expect(placed).toHaveLength(2)
+    expect(placed.filter((cell) => cell?.icon)).toHaveLength(1)
+    expect(placed.some((cell) => cell?.icon === '🐱')).toBe(true)
   })
 
   it('keeps a combo through two empty moves and resets it on the third', () => {

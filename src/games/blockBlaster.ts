@@ -3,6 +3,7 @@ export type BlockBlasterTheme = 'classic' | 'cats'
 export interface BlockBlasterCell {
   color: number
   icon?: string
+  pieceId?: string
 }
 
 export interface BlockBlasterPiece {
@@ -91,6 +92,8 @@ const SHAPES: ShapeDefinition[] = [
   { name: 'Diagonal 4', cells: [[0, 0], [1, 1], [2, 2], [3, 3]], diagonal: true, weight: 0.2 },
 ]
 
+const CAT_ICONS = ['🐱', '🐾', '😺', '😸', '😻', '🐈', '🐈‍⬛', '🐠', '🧶']
+
 export function pieceSize(piece: BlockBlasterPiece): { width: number; height: number } {
   return {
     width: Math.max(...piece.cells.map(([x]) => x)) + 1,
@@ -114,13 +117,12 @@ function randomShape(random: () => number): ShapeDefinition {
 
 function makePiece(id: number, theme: BlockBlasterTheme, level: number, random: () => number): BlockBlasterPiece {
   const shape = randomShape(random)
-  const catIcons = ['🐱', '🐾', '😺', '😸']
   return {
     id: `piece-${id}`,
     cells: shape.cells,
     name: shape.name,
     color: (id + level - 1) % 5,
-    icon: theme === 'cats' ? choose(catIcons, random) : undefined,
+    icon: theme === 'cats' ? choose(CAT_ICONS, random) : undefined,
     diagonal: shape.diagonal,
   }
 }
@@ -193,12 +195,19 @@ export function previewBlockMove(
   piece: BlockBlasterPiece,
   row: number,
   col: number,
-): { valid: boolean; cells: number[]; clears: number[] } {
-  if (!canPlaceBlockPiece(board, piece, row, col)) return { valid: false, cells: [], clears: [] }
+): { valid: boolean; cells: number[]; clears: number[]; lines: number; iconCell: number | null } {
+  if (!canPlaceBlockPiece(board, piece, row, col)) return { valid: false, cells: [], clears: [], lines: 0, iconCell: null }
   const next = [...board]
   const cells = piece.cells.map(([x, y]) => (row + y) * BLOCK_BLASTER_SIZE + col + x)
-  for (const index of cells) next[index] = { color: piece.color, icon: piece.icon }
-  return { valid: true, cells, clears: fullLineIndexes(next) }
+  for (const index of cells) next[index] = { color: piece.color, pieceId: piece.id }
+  const clears = fullLineIndexes(next)
+  return {
+    valid: true,
+    cells,
+    clears,
+    lines: countFullLines(clears),
+    iconCell: cells.length ? cells[Math.floor((cells.length - 1) / 2)] : null,
+  }
 }
 
 function countFullLines(clearedCells: readonly number[]): number {
@@ -238,7 +247,7 @@ function makePieceFromShape(shape: ShapeDefinition, id: number, theme: BlockBlas
     cells: shape.cells,
     name: shape.name,
     color: (id + level - 1) % 5,
-    icon: theme === 'cats' ? choose(['🐱', '🐾', '😺', '😸'], random) : undefined,
+    icon: theme === 'cats' ? choose(CAT_ICONS, random) : undefined,
     diagonal: shape.diagonal,
   }
 }
@@ -257,7 +266,13 @@ export function placeBlockPiece(
   if (!preview.valid) return game
 
   const placed = [...game.board]
-  for (const index of preview.cells) placed[index] = { color: piece.color, icon: piece.icon }
+  for (const index of preview.cells) {
+    placed[index] = {
+      color: piece.color,
+      icon: index === preview.iconCell ? piece.icon : undefined,
+      pieceId: piece.id,
+    }
+  }
   const clearCells = fullLineIndexes(placed)
   const lines = countFullLines(clearCells)
   const board = [...placed]
