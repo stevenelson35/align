@@ -80,12 +80,12 @@ describe('Block Blaster', () => {
   it('keeps one cat picture for the whole placed piece', () => {
     const game = emptyGame()
     game.theme = 'cats'
-    game.tray[1] = { ...pair('cat-pair'), icon: '🐱' }
+    game.tray[1] = { ...pair('cat-pair'), icon: 'cat-face' }
     const next = placeBlockPiece(game, 1, 2, 3, () => 0)
     const placed = next.board.filter((cell) => cell?.pieceId === 'cat-pair')
     expect(placed).toHaveLength(2)
     expect(placed.filter((cell) => cell?.icon)).toHaveLength(1)
-    expect(placed.some((cell) => cell?.icon === '🐱')).toBe(true)
+    expect(placed.some((cell) => cell?.icon === 'cat-face')).toBe(true)
   })
 
   it('keeps a combo through two empty moves and resets it on the third', () => {

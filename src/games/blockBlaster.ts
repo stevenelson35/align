@@ -92,17 +92,11 @@ const SHAPES: ShapeDefinition[] = [
   { name: 'Diagonal 4', cells: [[0, 0], [1, 1], [2, 2], [3, 3]], diagonal: true, weight: 0.2 },
 ]
 
-const CAT_ICONS = ['🐱', '🐾', '😺', '😸', '😻', '🐈', '🐈‍⬛', '🐠', '🧶']
-
 export function pieceSize(piece: BlockBlasterPiece): { width: number; height: number } {
   return {
     width: Math.max(...piece.cells.map(([x]) => x)) + 1,
     height: Math.max(...piece.cells.map(([, y]) => y)) + 1,
   }
-}
-
-function choose<T>(values: readonly T[], random: () => number): T {
-  return values[Math.min(values.length - 1, Math.floor(random() * values.length))]
 }
 
 function randomShape(random: () => number): ShapeDefinition {
@@ -122,7 +116,7 @@ function makePiece(id: number, theme: BlockBlasterTheme, level: number, random: 
     cells: shape.cells,
     name: shape.name,
     color: (id + level - 1) % 5,
-    icon: theme === 'cats' ? choose(CAT_ICONS, random) : undefined,
+    icon: theme === 'cats' ? 'cat-face' : undefined,
     diagonal: shape.diagonal,
   }
 }
@@ -230,7 +224,7 @@ function dealTray(game: BlockBlasterGame, random: () => number): BlockBlasterGam
   })
   if (!tray.some((piece) => pieceCanFit(game.board, piece))) {
     for (const shape of SHAPES) {
-      const candidate = makePieceFromShape(shape, game.nextPieceId, game.theme, game.level, random)
+      const candidate = makePieceFromShape(shape, game.nextPieceId, game.theme, game.level)
       if (pieceCanFit(game.board, candidate)) {
         tray[2] = candidate
         game = { ...game, nextPieceId: game.nextPieceId + 1 }
@@ -241,13 +235,13 @@ function dealTray(game: BlockBlasterGame, random: () => number): BlockBlasterGam
   return assessBlockBlasterGameOver({ ...game, tray })
 }
 
-function makePieceFromShape(shape: ShapeDefinition, id: number, theme: BlockBlasterTheme, level: number, random: () => number): BlockBlasterPiece {
+function makePieceFromShape(shape: ShapeDefinition, id: number, theme: BlockBlasterTheme, level: number): BlockBlasterPiece {
   return {
     id: `piece-${id}`,
     cells: shape.cells,
     name: shape.name,
     color: (id + level - 1) % 5,
-    icon: theme === 'cats' ? choose(CAT_ICONS, random) : undefined,
+    icon: theme === 'cats' ? 'cat-face' : undefined,
     diagonal: shape.diagonal,
   }
 }

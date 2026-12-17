@@ -697,8 +697,9 @@ firestore.rules, firestore.indexes.json
   rotate, and rare disconnected diagonal pieces can fill matching gaps.
 - Placing blocks scores one point each. Simultaneous full rows/columns clear without shifting other blocks and score
   10 × lines², combos keep through two empty moves, and clearing the whole board adds 300 points and advances the
-  level. Levels cycle through glowing palettes; the optional Cat theme uses colorful blocks with one large playful
-  picture spanning each piece instead of repeating an icon on every sub-block. Placements give light haptics.
+  level. Levels cycle through glowing palettes; the optional Cat theme uses colorful blocks with one custom,
+  color-coordinated cat face clipped inside each piece instead of repeating an icon on every sub-block. After
+  placement, one sub-block keeps a large face inside its border. Placements give light haptics.
 - Games save after every move on the current device. A saved game resumes from the start card, and game over records
   the family's all-time high-score leaderboard. The start card includes an example board, theme picker, scoring help
   and leaderboard. Placement, points, cleared lines and score statistics animate; board clears get a larger

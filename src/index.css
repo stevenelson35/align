@@ -8492,6 +8492,17 @@ a.entry-title .icon:last-child {
   outline-offset: -2px;
   animation: block-blaster-preview 1.15s ease-in-out infinite;
 }
+.block-blaster-cell-picture {
+  display: grid;
+  width: 96%;
+  height: 96%;
+  place-items: center;
+  pointer-events: none;
+}
+.block-blaster-cell-picture .block-blaster-cat-face {
+  width: 100%;
+  height: 100%;
+}
 .block-blaster-cell.will-clear {
   filter: brightness(1.2);
   box-shadow: 0 0 0 2px #fff, 0 0 13px 4px var(--block-color);
@@ -8573,6 +8584,7 @@ a.entry-title .icon:last-child {
   gap: 2px;
   width: max-content;
   max-width: 100%;
+  overflow: hidden;
   transition: opacity 150ms ease;
 }
 .block-blaster-piece-block,
@@ -8590,18 +8602,42 @@ a.entry-title .icon:last-child {
 .block-blaster-piece-picture {
   position: absolute;
   z-index: 2;
-  top: 50%;
-  left: 50%;
+  inset: 3%;
   display: grid;
-  min-width: 1.25em;
-  min-height: 1.25em;
   place-items: center;
-  color: #fff;
-  font-size: clamp(1.15rem, 7vw, 2.35rem);
-  line-height: 1;
-  text-shadow: 0 2px 3px rgb(0 0 0 / 0.28), 0 0 8px rgb(255 255 255 / 0.7);
-  transform: translate(-50%, -50%);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   pointer-events: none;
+}
+.block-blaster-cat-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.32));
+}
+.block-blaster-piece-picture .block-blaster-cat-face {
+  max-width: 100%;
+  max-height: 100%;
+}
+.block-blaster-cat-head {
+  fill: color-mix(in srgb, var(--block-color) 38%, white);
+  stroke: color-mix(in srgb, var(--block-color) 60%, #172033);
+  stroke-width: 2.5;
+}
+.block-blaster-cat-ear {
+  fill: color-mix(in srgb, var(--block-color) 38%, #fff5f8);
+}
+.block-blaster-cat-eye {
+  fill: color-mix(in srgb, var(--block-color) 42%, #172033);
+}
+.block-blaster-cat-detail,
+.block-blaster-cat-whiskers {
+  fill: none;
+  stroke: color-mix(in srgb, var(--block-color) 35%, #172033);
+  stroke-linecap: round;
+  stroke-width: 2.2;
 }
 .block-blaster-piece-block.diagonal {
   transform: scale(0.84);
@@ -8634,7 +8670,8 @@ a.entry-title .icon:last-child {
   width: var(--drag-cell);
 }
 .block-blaster-floating-ghost .block-blaster-piece-picture {
-  font-size: calc(var(--drag-cell) * 1.5);
+  max-width: calc(100% - 2px);
+  max-height: calc(100% - 2px);
 }
 .block-blaster-floating-ghost.invalid {
   opacity: 0.52;
@@ -8701,6 +8738,10 @@ a.entry-title .icon:last-child {
   box-shadow: 0 0 1.4rem rgb(255 255 255 / 0.8);
   font-size: 2.4rem;
   animation: block-blaster-clear-spin 1.1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.block-blaster-clear-picture .block-blaster-cat-face {
+  width: 82%;
+  height: 82%;
 }
 .block-blaster-board-confetti {
   position: absolute;

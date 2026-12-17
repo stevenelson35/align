@@ -29,7 +29,6 @@ const PALETTES = [
   ['#fb7185', '#f472b6', '#c084fc', '#818cf8', '#38bdf8'],
 ]
 const CAT_PALETTE = ['#ff8a65', '#f6c344', '#62c6a5', '#66a6ff', '#d77cf2', '#ff6fae']
-const CAT_ICONS = ['🐱', '🐾', '😺', '😸', '😻', '🐈', '🐈‍⬛', '🐠', '🧶']
 
 function readSavedGame(): BlockBlasterGame | null {
   const raw = localStorage.getItem(SAVE_KEY)
@@ -64,7 +63,7 @@ function blockStyle(color: number, level: number, theme: BlockBlasterTheme): CSS
 }
 
 function catIcon(index: number): string {
-  return CAT_ICONS[Math.abs(index) % CAT_ICONS.length]
+  return `cat-face-${Math.abs(index) % 4}`
 }
 
 function playBlockSound(lines: number, boardClear: boolean) {
@@ -86,6 +85,19 @@ function playBlockSound(lines: number, boardClear: boolean) {
     oscillator.stop(context.currentTime + index * 0.055 + 0.2)
   })
   window.setTimeout(() => void context.close(), 700)
+}
+
+function CatFace() {
+  return (
+    <svg className="block-blaster-cat-face" viewBox="0 0 64 64" aria-hidden="true">
+      <path className="block-blaster-cat-head" d="M12 23 15 7l13 10c3-1 5-1 8 0L49 7l3 16c4 5 5 11 3 18-3 10-12 16-23 16S12 51 9 41c-2-7-1-13 3-18Z" />
+      <path className="block-blaster-cat-ear" d="m17 20 1-8 7 7Zm30 0-1-8-7 7Z" />
+      <path className="block-blaster-cat-detail" d="M21 32h8m6 0h8M32 34v6m-7 4c4 4 10 4 14 0" />
+      <circle className="block-blaster-cat-eye" cx="25" cy="31" r="2.2" />
+      <circle className="block-blaster-cat-eye" cx="39" cy="31" r="2.2" />
+      <path className="block-blaster-cat-whiskers" d="m7 36 12 2m-12 5 12-1m38-6-12 2m12 5-12-1" />
+    </svg>
+  )
 }
 
 function PieceDrawing({ piece, level, disabled = false, drag = false }: {
@@ -111,7 +123,7 @@ function PieceDrawing({ piece, level, disabled = false, drag = false }: {
           style={occupied.has(index) ? blockStyle(piece.color, level, piece.icon ? 'cats' : 'classic') : undefined}
         />
       ))}
-      {piece.icon && <span className="block-blaster-piece-picture">{piece.icon}</span>}
+      {piece.icon && <span className="block-blaster-piece-picture"><CatFace /></span>}
     </span>
   )
 }
@@ -441,7 +453,9 @@ export function BlockBlasterGame() {
                     })
                   }}
                 >
-                  {cell?.icon || (isPreview && preview.iconCell === index ? selectedPiece?.icon : '')}
+                  {(cell?.icon || (isPreview && preview.iconCell === index ? selectedPiece?.icon : '')) && (
+                    <span className="block-blaster-cell-picture"><CatFace /></span>
+                  )}
                 </button>
               )
             })}
@@ -452,7 +466,7 @@ export function BlockBlasterGame() {
             )}
             {scoreBurst && (
               <div key={scoreBurst.id} className={`block-blaster-points-burst${scoreBurst.lines ? ' with-lines' : ''}${scoreBurst.boardClear ? ' board-clear' : ''}`} aria-live="polite">
-                {scoreBurst.boardClear && <span className="block-blaster-clear-picture">{game.theme === 'cats' ? '🐱' : '✦'}</span>}
+                {scoreBurst.boardClear && <span className="block-blaster-clear-picture">{game.theme === 'cats' ? <CatFace /> : '✦'}</span>}
                 <strong>+{scoreBurst.points}</strong>
                 {scoreBurst.lines > 0 && <span>{scoreBurst.lines > 1 ? `${scoreBurst.lines} lines` : 'Line clear'}{lastMove && lastMove.combo > 1 ? ` · Combo ${lastMove.combo}` : ''}</span>}
                 {scoreBurst.boardClear && <span>Board clear!</span>}
